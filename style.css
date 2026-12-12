@@ -541,3 +541,95 @@ input, textarea {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* VELTO — APPLE STYLE NAVIGATION */
+
+.apple-nav {
+  position: fixed;
+  z-index: 8;
+  bottom: 0;
+  left: 0;
+  right: 0;
+
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+
+  min-height: 66px;
+  padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
+
+  background: rgba(255,255,255,.94);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  backdrop-filter: saturate(180%) blur(22px);
+
+  border-top: 1px solid rgba(0,0,0,.08);
+}
+
+.apple-nav button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #8e8e93;
+
+  transition: color .2s ease, transform .2s ease;
+}
+
+.apple-nav button svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.apple-nav button small {
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.apple-nav button.active {
+  color: #171717;
+}
+
+.apple-nav button.active svg {
+  stroke-width: 2;
+}
+
+.apple-nav button:active {
+  transform: scale(.92);
+}
+
+.apple-nav button b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  margin-left: 2px;
+  border-radius: 10px;
+  background: #171717;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-nav button {
+    transition: none;
+  }
+}
