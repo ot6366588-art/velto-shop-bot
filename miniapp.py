@@ -12,10 +12,7 @@ HUMO_CARD=os.getenv('HUMO_CARD','')
 UZCARD_CARD=os.getenv('UZCARD_CARD','')
 PAYMENT_HOLDER=os.getenv('PAYMENT_HOLDER','')
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-INDEX = os.path.join(BASE_DIR, 'index.html')
-STYLE = os.path.join(BASE_DIR, 'style.css')
-SCRIPT = os.path.join(BASE_DIR, 'app.js')
+INDEX='webapp/index.html'
 
 def conn():
     c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
@@ -27,6 +24,15 @@ def migrate():
         for k,v in additions.items():
             if k not in cols: c.execute(f'ALTER TABLE orders ADD COLUMN {k} {v}')
         c.execute('CREATE TABLE IF NOT EXISTS support_messages(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,order_id INTEGER,message TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
+        c.execute('CREATE TABLE IF NOT EXISTS shop_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
+        defaults={
+            'shop_name':SHOP_NAME,'hero_title_ru':'Твой стиль.\nТвои правила.','hero_title_uz':'Sening uslubing.\nSening qoidalaring.',
+            'hero_subtitle_ru':'Одежда и аксессуары с доставкой','hero_subtitle_uz':'Kiyim va aksessuarlar yetkazib berish bilan',
+            'hero_badge':'NEW SEASON','accent_color':'#171717','background_color':'#ffffff','text_color':'#171717',
+            'air_rate_100g':'15000','auto_rate_100g':'12000','humo_card':HUMO_CARD,'uzcard_card':UZCARD_CARD,
+            'payment_holder':PAYMENT_HOLDER,'support_username':'','hero_video_file_id':'','logo_file_id':''
+        }
+        for k,v in defaults.items(): c.execute('INSERT OR IGNORE INTO shop_settings(key,value) VALUES(?,?)',(k,str(v)))
 
 def verify_init_data(raw):
     if not raw or not TOKEN: raise web.HTTPUnauthorized(text='Open from Telegram')
@@ -44,7 +50,7 @@ def verify_init_data(raw):
 
 @web.middleware
 async def auth_middleware(request, handler):
-    if request.path in ('/','/index.html','/style.css','/app.js','/health') or request.path.startswith('/photo/'): return await handler(request)
+    if request.path in ('/','/index.html','/style.css','/app.js','/health') or request.path.startswith('/photo/') or request.path.startswith('/media/'): return await handler(request)
     raw=request.headers.get('X-Telegram-Init-Data','')
     request['tg_user']=verify_init_data(raw)
     return await handler(request)
@@ -52,35 +58,12 @@ async def auth_middleware(request, handler):
 def product_dict(r):
     return {'id':r['id'],'name_ru':r['name_ru'] or '','name_uz':r['name_uz'] or '', 'price':r['price'] or 0,'sizes':[x.strip() for x in (r['sizes'] or '').split(',') if x.strip()],'stock':r['stock'] or 0,'photo':f"/photo/{r['id']}" if r['photo_id'] else None}
 
-
-async def index(request):
-    return web.FileResponse(
-        INDEX,
-        headers={'Content-Type': 'text/html; charset=utf-8'}
-    )
-
-async def style(request):
-    return web.FileResponse(
-        STYLE,
-        headers={'Content-Type': 'text/css; charset=utf-8'}
-    )
-    
-async def script(request):
-    return web.FileResponse(
-        SCRIPT,
-        headers={'Content-Type': 'application/javascript; charset=utf-8'}
-    )
-
-
-async def health(request):
-    return web.json_response({
-        "ok": True,
-        "index_exists": os.path.exists(INDEX),
-        "index_path": INDEX,
-        "index_size": os.path.getsize(INDEX) if os.path.exists(INDEX) else 0
-    })
+async def index(request): return web.FileResponse(INDEX)
+async def health(request): return web.json_response({'ok':True})
 async def config(request):
-    u=request['tg_user']; return web.json_response({'shop':SHOP_NAME,'user':{'id':u['id'],'name':u.get('first_name','')},'admin':u['id'] in ADMIN_IDS,'cards':{'humo':HUMO_CARD,'uzcard':UZCARD_CARD},'holder':PAYMENT_HOLDER})
+    u=request['tg_user']
+    with conn() as c: settings={r['key']:r['value'] for r in c.execute('SELECT key,value FROM shop_settings')}
+    return web.json_response({'shop':settings.get('shop_name',SHOP_NAME),'user':{'id':u['id'],'name':u.get('first_name','')},'admin':u['id'] in ADMIN_IDS,'cards':{'humo':settings.get('humo_card',HUMO_CARD),'uzcard':settings.get('uzcard_card',UZCARD_CARD)},'holder':settings.get('payment_holder',PAYMENT_HOLDER),'settings':settings,'hero_video':bool(settings.get('hero_video_file_id')),'logo':bool(settings.get('logo_file_id'))})
 async def products(request):
     with conn() as c: rows=c.execute('SELECT * FROM products WHERE active=1 AND stock>0 ORDER BY id DESC').fetchall()
     return web.json_response([product_dict(r) for r in rows])
@@ -99,7 +82,9 @@ async def create_order(request):
     u=request['tg_user']; data=await request.json(); items=data.get('items') or []
     name=(data.get('name') or '').strip(); phone=(data.get('phone') or '').strip(); address=(data.get('address') or '').strip(); method=data.get('payment_method')
     if not name or not phone or not address or method not in ('HUMO','Uzcard') or not items: raise web.HTTPBadRequest(text='Заполните все поля')
-    if method=='HUMO' and not HUMO_CARD or method=='Uzcard' and not UZCARD_CARD: raise web.HTTPBadRequest(text='Этот способ оплаты пока не настроен')
+    with conn() as c: pay={r['key']:r['value'] for r in c.execute("SELECT key,value FROM shop_settings WHERE key IN ('humo_card','uzcard_card','payment_holder')")}
+    humo_card=pay.get('humo_card',HUMO_CARD); uzcard_card=pay.get('uzcard_card',UZCARD_CARD); payment_holder=pay.get('payment_holder',PAYMENT_HOLDER)
+    if method=='HUMO' and not humo_card or method=='Uzcard' and not uzcard_card: raise web.HTTPBadRequest(text='Этот способ оплаты пока не настроен')
     lines=[]; total=0; normalized=[]
     with conn() as c:
         for item in items:
@@ -112,11 +97,11 @@ async def create_order(request):
         oid=cur.lastrowid
         for pid,qty in normalized: c.execute('UPDATE products SET stock=stock-? WHERE id=?',(qty,pid))
     from app_bot import bot, ADMIN_IDS as admins
-    card=HUMO_CARD if method=='HUMO' else UZCARD_CARD
+    card=humo_card if method=='HUMO' else uzcard_card
     for aid in admins:
         try: await bot.send_message(aid,f'🛎 Новый заказ #{oid}\nПокупатель: {escape(name)}\nТелефон: {escape(phone)}\nАдрес: {escape(address)}\nСумма товара: {total:,} сум\nОплата: {method}')
         except Exception: pass
-    return web.json_response({'id':oid,'total':total,'method':method,'card':card,'holder':PAYMENT_HOLDER})
+    return web.json_response({'id':oid,'total':total,'method':method,'card':card,'holder':payment_holder})
 async def receipt(request):
     u=request['tg_user']; data=await request.post(); oid=int(data.get('order_id',0)); f=data.get('receipt')
     if not f or not getattr(f,'file',None): raise web.HTTPBadRequest(text='Прикрепите фото чека')
@@ -139,11 +124,12 @@ async def admin_orders(request):
     return web.json_response([dict(r) for r in rows])
 async def admin_update(request):
     if request['tg_user']['id'] not in ADMIN_IDS: raise web.HTTPForbidden()
-    d=await request.json(); oid=int(d.get('order_id',0)); status=str(d.get('status',''))[:80]; cargo=d.get('cargo_amount')
+    d=await request.json(); oid=int(d.get('order_id',0)); status=str(d.get('status',''))[:80]; cargo=d.get('cargo_amount'); cargo_status=str(d.get('cargo_status',''))[:80]
     with conn() as c:
         if cargo is not None:
             cargo=max(0,int(cargo)); c.execute("UPDATE orders SET cargo_amount=?,cargo_status='Ожидает оплаты карго' WHERE id=?",(cargo,oid))
         if status: c.execute('UPDATE orders SET status=? WHERE id=?',(status,oid))
+        if cargo_status: c.execute('UPDATE orders SET cargo_status=? WHERE id=?',(cargo_status,oid))
         r=c.execute('SELECT user_id FROM orders WHERE id=?',(oid,)).fetchone()
     if r:
         from app_bot import bot
@@ -175,6 +161,110 @@ async def support(request):
     return web.json_response({'ok':True})
 
 
+
+ADMIN_SETTING_KEYS={
+    'shop_name','hero_title_ru','hero_title_uz','hero_subtitle_ru','hero_subtitle_uz','hero_badge',
+    'accent_color','background_color','text_color','air_rate_100g','auto_rate_100g',
+    'humo_card','uzcard_card','payment_holder','support_username'
+}
+
+def require_admin(request):
+    if request['tg_user']['id'] not in ADMIN_IDS: raise web.HTTPForbidden(text='Admin only')
+
+async def admin_settings(request):
+    require_admin(request)
+    with conn() as c: settings={r['key']:r['value'] for r in c.execute('SELECT key,value FROM shop_settings')}
+    return web.json_response(settings)
+
+async def admin_settings_save(request):
+    require_admin(request)
+    data=await request.json()
+    clean={}
+    for key in ADMIN_SETTING_KEYS:
+        if key not in data: continue
+        value=str(data[key]).strip()[:500]
+        if key in ('air_rate_100g','auto_rate_100g'):
+            try: value=str(max(0,min(10000000,int(value))))
+            except Exception: raise web.HTTPBadRequest(text='Тариф должен быть числом')
+        if key in ('accent_color','background_color','text_color'):
+            import re
+            if not re.fullmatch(r'#[0-9a-fA-F]{6}',value): raise web.HTTPBadRequest(text='Цвет должен быть в формате #RRGGBB')
+        clean[key]=value
+    with conn() as c:
+        for key,value in clean.items(): c.execute('INSERT INTO shop_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',(key,value))
+    return web.json_response({'ok':True,'saved':list(clean)})
+
+async def admin_dashboard(request):
+    require_admin(request)
+    with conn() as c:
+        total_orders=c.execute('SELECT COUNT(*) n FROM orders').fetchone()['n']
+        pending=c.execute("SELECT COUNT(*) n FROM orders WHERE status NOT IN ('Оплачено','Отправлен','Отменён','paid','sent','cancelled')").fetchone()['n']
+        revenue=c.execute("SELECT COALESCE(SUM(total),0) n FROM orders WHERE LOWER(status) LIKE '%оплач%' OR LOWER(status) LIKE '%оплат%' OR LOWER(status) LIKE '%отправ%' OR LOWER(status) LIKE '%достав%' OR LOWER(status) IN ('paid','sent','delivered')").fetchone()['n']
+        products_count=c.execute('SELECT COUNT(*) n FROM products WHERE active=1').fetchone()['n']
+        low_stock=c.execute('SELECT COUNT(*) n FROM products WHERE active=1 AND stock<=3').fetchone()['n']
+        recent=c.execute('SELECT id,total,status,created_at,customer_name FROM orders ORDER BY id DESC LIMIT 5').fetchall()
+    return web.json_response({'orders':total_orders,'pending':pending,'revenue':revenue,'products':products_count,'low_stock':low_stock,'recent':[dict(x) for x in recent]})
+
+async def admin_products(request):
+    require_admin(request)
+    with conn() as c: rows=c.execute('SELECT * FROM products WHERE active=1 ORDER BY id DESC').fetchall()
+    return web.json_response([product_dict(r) for r in rows])
+
+async def admin_media_upload(request):
+    require_admin(request)
+    kind=request.match_info['kind']
+    if kind not in ('hero-video','logo'): raise web.HTTPNotFound()
+    data=await request.post(); upload=data.get('file')
+    if not upload or not getattr(upload,'file',None): raise web.HTTPBadRequest(text='Выберите файл')
+    raw=upload.file.read()
+    limit=18*1024*1024 if kind=='hero-video' else 8*1024*1024
+    if not raw or len(raw)>limit: raise web.HTTPBadRequest(text='Файл слишком большой или пустой (видео до 18 МБ, логотип до 8 МБ)')
+    if kind=='hero-video' and not ((getattr(upload,'content_type','') or '').lower()=='video/mp4' or (getattr(upload,'filename','') or '').lower().endswith('.mp4')): raise web.HTTPBadRequest(text='Видео-фон должен быть в формате MP4')
+    from app_bot import bot
+    admin_id=next(iter(ADMIN_IDS),None)
+    if not admin_id: raise web.HTTPBadRequest(text='ADMIN_IDS не настроен')
+    try:
+        if kind=='hero-video':
+            sent=await bot.send_video(admin_id,BufferedInputFile(raw,filename='velto-hero.mp4'),caption='Видео-фон Velto.Shop')
+            file_id=sent.video.file_id
+            key='hero_video_file_id'
+        else:
+            sent=await bot.send_photo(admin_id,BufferedInputFile(raw,filename='velto-logo.jpg'),caption='Логотип Velto.Shop')
+            file_id=sent.photo[-1].file_id
+            key='logo_file_id'
+    except Exception as e: raise web.HTTPBadRequest(text='Telegram не принял файл: '+str(e)[:180])
+    with conn() as c: c.execute('INSERT INTO shop_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',(key,file_id))
+    return web.json_response({'ok':True,'url':'/media/'+kind})
+
+async def admin_media_delete(request):
+    require_admin(request)
+    kind=request.match_info['kind']; key={'hero-video':'hero_video_file_id','logo':'logo_file_id'}.get(kind)
+    if not key: raise web.HTTPNotFound()
+    with conn() as c: c.execute('DELETE FROM shop_settings WHERE key=?',(key,))
+    return web.json_response({'ok':True})
+
+async def public_media(request):
+    kind=request.match_info['kind']; key={'hero-video':'hero_video_file_id','logo':'logo_file_id'}.get(kind)
+    if not key: raise web.HTTPNotFound()
+    with conn() as c: row=c.execute('SELECT value FROM shop_settings WHERE key=?',(key,)).fetchone()
+    if not row or not row['value']: raise web.HTTPNotFound()
+    from app_bot import bot
+    try:
+        info=await bot.get_file(row['value']); stream=await bot.download_file(info.file_path); content=stream.read()
+    except Exception: raise web.HTTPBadGateway(text='Не удалось получить медиафайл')
+    mime='video/mp4' if kind=='hero-video' else 'image/jpeg'
+    headers={'Cache-Control':'public,max-age=300','Accept-Ranges':'bytes'}
+    if kind=='hero-video' and request.headers.get('Range'):
+        try:
+            spec=request.headers['Range'].replace('bytes=','',1); left,right=spec.split('-',1); start=int(left or 0); end=int(right) if right else len(content)-1
+            if start>=len(content) or end<start: raise ValueError()
+            end=min(end,len(content)-1); chunk=content[start:end+1]
+            headers.update({'Content-Range':f'bytes {start}-{end}/{len(content)}','Content-Length':str(len(chunk))})
+            return web.Response(status=206,body=chunk,content_type=mime,headers=headers)
+        except Exception: raise web.HTTPRequestRangeNotSatisfiable()
+    headers['Content-Length']=str(len(content))
+    return web.Response(body=content,content_type=mime,headers=headers)
+
 async def admin_product_save(request):
     u=request['tg_user']
     if u['id'] not in ADMIN_IDS: raise web.HTTPForbidden()
@@ -205,45 +295,13 @@ async def admin_product_delete(request):
     with conn() as c: c.execute('UPDATE products SET active=0 WHERE id=?',(pid,))
     return web.json_response({'ok':True})
 
-
 def create_app():
-    migrate()
-    app = web.Application(
-        middlewares=[auth_middleware],
-        client_max_size=10 * 1024 * 1024
-    )
-
-    app.router.add_get('/', index)
-    app.router.add_get('/index.html', index)
-    app.router.add_get('/style.css', style)
-    app.router.add_get('/app.js', script)
-    app.router.add_get('/health', health)
-
-    app.router.add_get('/api/config', config)
-    app.router.add_get('/api/products', products)
-    app.router.add_get('/photo/{pid}', photo)
-
-    app.router.add_get('/api/orders', orders)
-    app.router.add_post('/api/orders', create_order)
-    app.router.add_post('/api/receipt', receipt)
-    app.router.add_post('/api/cargo-receipt', cargo_receipt)
-
-    app.router.add_get('/api/admin/orders', admin_orders)
-    app.router.add_post('/api/admin/order', admin_update)
-    app.router.add_post('/api/admin/product', admin_product_save)
-    app.router.add_delete('/api/admin/product/{pid}', admin_product_delete)
-    app.router.add_post('/api/support', support)
-
+    migrate(); app=web.Application(middlewares=[auth_middleware],client_max_size=50*1024*1024)
+    app.router.add_get('/',index); app.router.add_get('/index.html',index); app.router.add_get('/style.css',lambda r:web.FileResponse('webapp/style.css')); app.router.add_get('/app.js',lambda r:web.FileResponse('webapp/app.js')); app.router.add_get('/health',health)
+    app.router.add_get('/api/config',config); app.router.add_get('/api/products',products); app.router.add_get('/photo/{pid}',photo); app.router.add_get('/media/{kind}',public_media)
+    app.router.add_get('/api/orders',orders); app.router.add_post('/api/orders',create_order); app.router.add_post('/api/receipt',receipt); app.router.add_post('/api/cargo-receipt',cargo_receipt)
+    app.router.add_get('/api/admin/dashboard',admin_dashboard); app.router.add_get('/api/admin/products',admin_products); app.router.add_get('/api/admin/settings',admin_settings); app.router.add_post('/api/admin/settings',admin_settings_save); app.router.add_post('/api/admin/media/{kind}',admin_media_upload); app.router.add_delete('/api/admin/media/{kind}',admin_media_delete)
+    app.router.add_get('/api/admin/orders',admin_orders); app.router.add_post('/api/admin/order',admin_update); app.router.add_post('/api/admin/product',admin_product_save); app.router.add_delete('/api/admin/product/{pid}',admin_product_delete); app.router.add_post('/api/support',support)
     return app
-
-
 async def start_web_server():
-    runner = web.AppRunner(create_app())
-    await runner.setup()
-    site = web.TCPSite(
-        runner,
-        '0.0.0.0',
-        int(os.getenv('PORT', '8080'))
-    )
-    await site.start()
-    return runner
+    runner=web.AppRunner(create_app()); await runner.setup(); site=web.TCPSite(runner,'0.0.0.0',int(os.getenv('PORT','8080'))); await site.start(); return runner
