@@ -15,6 +15,8 @@ PAYMENT_HOLDER=os.getenv('PAYMENT_HOLDER','')
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEBAPP_DIR = os.path.join(BASE_DIR, 'webapp')
 INDEX = os.path.join(WEBAPP_DIR, 'index.html')
+STYLE = os.path.join(WEBAPP_DIR, 'style.css')
+SCRIPT = os.path.join(WEBAPP_DIR, 'app.js')
 
 def conn():
     c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
