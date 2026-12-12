@@ -296,14 +296,40 @@ async def admin_product_delete(request):
     with conn() as c: c.execute('UPDATE products SET active=0 WHERE id=?',(pid,))
     return web.json_response({'ok':True})
 
+
 def create_app():
-    migrate(); app=web.Application(middlewares=[auth_middleware],client_max_size=50*1024*1024)
-    app.router.add_get('/',index); app.router.add_get('/index.html',index);app.router.add_get('/style.css', lambda r: web.FileResponse(os.path.join(BASE_DIR, 'webapp', 'style.css')))
-app.router.add_get('/app.js', lambda r: web.FileResponse(os.path.join(BASE_DIR, 'webapp', 'app.js')))
-    app.router.add_get('/api/config',config); app.router.add_get('/api/products',products); app.router.add_get('/photo/{pid}',photo); app.router.add_get('/media/{kind}',public_media)
-    app.router.add_get('/api/orders',orders); app.router.add_post('/api/orders',create_order); app.router.add_post('/api/receipt',receipt); app.router.add_post('/api/cargo-receipt',cargo_receipt)
-    app.router.add_get('/api/admin/dashboard',admin_dashboard); app.router.add_get('/api/admin/products',admin_products); app.router.add_get('/api/admin/settings',admin_settings); app.router.add_post('/api/admin/settings',admin_settings_save); app.router.add_post('/api/admin/media/{kind}',admin_media_upload); app.router.add_delete('/api/admin/media/{kind}',admin_media_delete)
-    app.router.add_get('/api/admin/orders',admin_orders); app.router.add_post('/api/admin/order',admin_update); app.router.add_post('/api/admin/product',admin_product_save); app.router.add_delete('/api/admin/product/{pid}',admin_product_delete); app.router.add_post('/api/support',support)
+    migrate()
+    app = web.Application(
+        middlewares=[auth_middleware],
+        client_max_size=50 * 1024 * 1024
+    )
+
+    app.router.add_get('/', index)
+    app.router.add_get('/index.html', index)
+    app.router.add_get('/style.css', lambda r: web.FileResponse(os.path.join(BASE_DIR, 'webapp', 'style.css')))
+    app.router.add_get('/app.js', lambda r: web.FileResponse(os.path.join(BASE_DIR, 'webapp', 'app.js')))
+
+    app.router.add_get('/api/config', config)
+    app.router.add_get('/api/products', products)
+    app.router.add_get('/photo/{pid}', photo)
+    app.router.add_get('/media/{kind}', public_media)
+
+    app.router.add_get('/api/orders', orders)
+    app.router.add_post('/api/orders', create_order)
+    app.router.add_post('/api/receipt', receipt)
+    app.router.add_post('/api/cargo-receipt', cargo_receipt)
+
+    app.router.add_get('/api/admin/dashboard', admin_dashboard)
+    app.router.add_get('/api/admin/products', admin_products)
+    app.router.add_get('/api/admin/settings', admin_settings)
+    app.router.add_post('/api/admin/settings', admin_settings_save)
+    app.router.add_post('/api/admin/media/{kind}', admin_media_upload)
+    app.router.add_delete('/api/admin/media/{kind}', admin_media_delete)
+
+    app.router.add_get('/api/admin/orders', admin_orders)
+    app.router.add_post('/api/admin/order', admin_update)
+    app.router.add_post('/api/admin/product', admin_product_save)
+    app.router.add_delete('/api/admin/product/{pid}', admin_product_delete)
+    app.router.add_post('/api/support', support)
+
     return app
-async def start_web_server():
-    runner=web.AppRunner(create_app()); await runner.setup(); site=web.TCPSite(runner,'0.0.0.0',int(os.getenv('PORT','8080'))); await site.start(); return runner
