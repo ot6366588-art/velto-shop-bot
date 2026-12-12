@@ -9,7 +9,101 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.datas
 async function init(){try{cfg=await api('/api/config');products=await api('/api/products');renderProducts();persist();$('#ru').classList.add('selected');if(cfg.admin){let b=document.createElement('button');b.textContent='⚙ Админ';b.className='primary';b.style.marginTop='20px';b.onclick=loadAdmin;$('#account').appendChild(b)}}catch(e){toast('Откройте магазин через Telegram: '+e.message)}}
 function renderProducts(){let q=$('#search').value.toLowerCase();$('#products').innerHTML=products.filter(p=>(p.name_ru+' '+p.name_uz).toLowerCase().includes(q)).map(p=>`<article class="product"><img src="${p.photo||''}" onerror="this.style.visibility='hidden'"><div class="pinfo"><div class="pname">${esc(lang==='ru'?p.name_ru:p.name_uz||p.name_ru)}</div><div class="price">${money(p.price)}</div><button data-id="${p.id}">${tr('Выбрать','Tanlash')}</button></div></article>`).join('')||`<p class="muted">${tr('Товаров пока нет','Hozircha mahsulot yo‘q')}</p>`;document.querySelectorAll('.product button').forEach(b=>b.onclick=()=>openProduct(+b.dataset.id))}
 $('#search').oninput=renderProducts;
-function openProduct(id){selectedProduct=products.find(p=>p.id===id);selectedSize=selectedProduct.sizes[0]||'';$('#modalContent').innerHTML=`<h2>${esc(lang==='ru'?selectedProduct.name_ru:selectedProduct.name_uz||selectedProduct.name_ru)}</h2><p class="price">${money(selectedProduct.price)}</p><p>${tr('Выберите размер','O‘lchamni tanlang')}</p><div class="choice">${selectedProduct.sizes.map(s=>`<button data-size="${esc(s)}" class="${s===selectedSize?'chosen':''}">${esc(s)}</button>`).join('')}</div><p class="muted">${tr('В наличии','Mavjud')}: ${selectedProduct.stock}</p><button class="primary" id="addProduct">${tr('Добавить в корзину','Savatchaga qo‘shish')}</button>`;$('#modal').classList.remove('hidden');document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{selectedSize=b.dataset.size;document.querySelectorAll('[data-size]').forEach(x=>x.classList.toggle('chosen',x===b))});$('#addProduct').onclick=()=>{let x=cart.find(x=>x.product_id===id&&x.size===selectedSize);if(x)x.qty++;else cart.push({product_id:id,size:selectedSize,qty:1});persist();$('#modal').classList.add('hidden');toast(tr('Добавлено в корзину','Savatchaga qo‘shildi'))}}
+
+function openProduct(id) {
+  selectedProduct = products.find(p => p.id === id);
+  if (!selectedProduct) return;
+
+  const p = selectedProduct;
+  const sizes = Array.isArray(p.sizes) ? p.sizes : [];
+  selectedSize = sizes[0] || '';
+
+  const stock = Number(p.stock || 0);
+  const available = stock > 0;
+
+  $('#modalContent').innerHTML = `
+    <div class="product-detail">
+
+      <div class="detail-photo">
+        <img src="${esc(p.photo || '')}"
+             alt="${esc(p.name_ru)}"
+             onerror="this.style.display='none'">
+      </div>
+
+      <div class="detail-info">
+        <div class="detail-label">VELTO COLLECTION</div>
+
+        <h2>${esc(lang === 'ru' ? p.name_ru : p.name_uz || p.name_ru)}</h2>
+
+        <div class="detail-price">${money(p.price)}</div>
+
+        <div class="detail-divider"></div>
+
+        <p class="detail-heading">
+          ${tr('Выберите размер', 'O‘lchamni tanlang')}
+        </p>
+
+        <div class="choice detail-sizes">
+          ${sizes.map(s => `
+            <button data-size="${esc(s)}"
+              class="${s === selectedSize ? 'chosen' : ''}">
+              ${esc(s)}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="detail-stock">
+          ${available
+            ? tr('В наличии: ', 'Mavjud: ') + stock
+            : tr('Нет в наличии', 'Mavjud emas')}
+        </div>
+
+        <button class="primary detail-add"
+                id="addProduct"
+                ${!available || !sizes.length ? 'disabled' : ''}>
+          ${available
+            ? tr('Добавить в корзину', 'Savatchaga qo‘shish')
+            : tr('Нет в наличии', 'Mavjud emas')}
+        </button>
+      </div>
+    </div>
+  `;
+
+  $('#modal').classList.remove('hidden');
+
+  document.querySelectorAll('[data-size]').forEach(b => {
+    b.onclick = () => {
+      selectedSize = b.dataset.size;
+      document.querySelectorAll('[data-size]').forEach(x => {
+        x.classList.toggle('chosen', x === b);
+      });
+    };
+  });
+
+  $('#addProduct').onclick = () => {
+    if (!available || !selectedSize) return;
+
+    const existing = cart.find(
+      x => x.product_id === id && x.size === selectedSize
+    );
+
+    if ((existing?.qty || 0) >= stock) {
+      return toast(tr('Недостаточно товара на складе', 'Omborda mahsulot yetarli emas'));
+    }
+
+    if (existing) existing.qty++;
+    else cart.push({
+      product_id: id,
+      size: selectedSize,
+      qty: 1
+    });
+
+    persist();
+    $('#modal').classList.add('hidden');
+    toast(tr('Добавлено в корзину', 'Savatchaga qo‘shildi'));
+  };
+}
+
 $('#closeModal').onclick=()=>$('#modal').classList.add('hidden');$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.add('hidden')};
 function renderCart(){let total=0;$('#cartItems').innerHTML=cart.map((x,i)=>{let p=products.find(p=>p.id===x.product_id);if(!p)return '';total+=p.price*x.qty;return `<div class="cartrow"><div><b>${esc(lang==='ru'?p.name_ru:p.name_uz||p.name_ru)}</b><div class="muted">${esc(x.size)} · ${money(p.price)}</div></div><div class="qty"><button data-minus="${i}">−</button> ${x.qty} <button data-plus="${i}">+</button><button data-remove="${i}">×</button></div></div>`}).join('')||`<p class="muted">${tr('Корзина пуста','Savatcha bo‘sh')}</p>`;$('#cartTotal').textContent=tr('Итого: ','Jami: ')+money(total);document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>change(+b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>change(+b.dataset.plus,1));document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);persist();renderCart()});$('#checkoutBtn').disabled=!cart.length}
 function change(i,d){cart[i].qty+=d;if(cart[i].qty<1)cart.splice(i,1);persist();renderCart()}
