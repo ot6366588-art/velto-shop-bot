@@ -297,6 +297,7 @@ async def admin_product_delete(request):
     return web.json_response({'ok':True})
 
 
+
 def create_app():
     migrate()
     app = web.Application(
@@ -307,7 +308,7 @@ def create_app():
     app.router.add_get('/', index)
     app.router.add_get('/index.html', index)
     app.router.add_get('/style.css', lambda r: web.FileResponse(os.path.join(BASE_DIR, 'style.css')))
-app.router.add_get('/app.js', lambda r: web.FileResponse(os.path.join(BASE_DIR, 'app.js')))
+    app.router.add_get('/app.js', lambda r: web.FileResponse(os.path.join(BASE_DIR, 'app.js')))
 
     app.router.add_get('/api/config', config)
     app.router.add_get('/api/products', products)
@@ -333,6 +334,7 @@ app.router.add_get('/app.js', lambda r: web.FileResponse(os.path.join(BASE_DIR, 
     app.router.add_post('/api/support', support)
 
     return app
+
 
 async def start_web_server():
     runner=web.AppRunner(create_app())
