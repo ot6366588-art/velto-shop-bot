@@ -12,7 +12,8 @@ HUMO_CARD=os.getenv('HUMO_CARD','')
 UZCARD_CARD=os.getenv('UZCARD_CARD','')
 PAYMENT_HOLDER=os.getenv('PAYMENT_HOLDER','')
 
-INDEX='webapp/index.html'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+INDEX = os.path.join(BASE_DIR, 'webapp', 'index.html')
 
 def conn():
     c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
