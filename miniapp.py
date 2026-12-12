@@ -333,3 +333,10 @@ def create_app():
     app.router.add_post('/api/support', support)
 
     return app
+
+async def start_web_server():
+    runner=web.AppRunner(create_app())
+    await runner.setup()
+    site=web.TCPSite(runner,'0.0.0.0',int(os.getenv('PORT','8080')))
+    await site.start()
+    return runner
