@@ -333,6 +333,9 @@ def create_app():
     app.router.add_delete('/api/admin/product/{pid}', admin_product_delete)
     app.router.add_post('/api/support', support)
 
+    from admin_extra import register_admin
+    register_admin(app)
+    
     return app
 
 
