@@ -12,7 +12,9 @@ HUMO_CARD=os.getenv('HUMO_CARD','')
 UZCARD_CARD=os.getenv('UZCARD_CARD','')
 PAYMENT_HOLDER=os.getenv('PAYMENT_HOLDER','')
 
-INDEX='webapp/index.html'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WEBAPP_DIR = os.path.join(BASE_DIR, 'webapp')
+INDEX = os.path.join(WEBAPP_DIR, 'index.html')
 
 def conn():
     c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
@@ -49,7 +51,23 @@ async def auth_middleware(request, handler):
 def product_dict(r):
     return {'id':r['id'],'name_ru':r['name_ru'] or '','name_uz':r['name_uz'] or '', 'price':r['price'] or 0,'sizes':[x.strip() for x in (r['sizes'] or '').split(',') if x.strip()],'stock':r['stock'] or 0,'photo':f"/photo/{r['id']}" if r['photo_id'] else None}
 
-async def index(request): return web.FileResponse(INDEX)
+async def index(request):
+    return web.FileResponse(
+        INDEX,
+        headers={'Content-Type': 'text/html; charset=utf-8'}
+    )
+
+async def style(request):
+    return web.FileResponse(
+        os.path.join(WEBAPP_DIR, 'style.css'),
+        headers={'Content-Type': 'text/css; charset=utf-8'}
+    )
+
+async def script(request):
+    return web.FileResponse(
+        os.path.join(WEBAPP_DIR, 'app.js'),
+        headers={'Content-Type': 'application/javascript; charset=utf-8'}
+    )
 async def health(request): return web.json_response({'ok':True})
 async def config(request):
     u=request['tg_user']; return web.json_response({'shop':SHOP_NAME,'user':{'id':u['id'],'name':u.get('first_name','')},'admin':u['id'] in ADMIN_IDS,'cards':{'humo':HUMO_CARD,'uzcard':UZCARD_CARD},'holder':PAYMENT_HOLDER})
