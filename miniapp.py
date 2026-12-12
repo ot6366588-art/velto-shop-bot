@@ -211,13 +211,45 @@ async def admin_product_delete(request):
     with conn() as c: c.execute('UPDATE products SET active=0 WHERE id=?',(pid,))
     return web.json_response({'ok':True})
 
+
 def create_app():
-    migrate(); app=web.Application(middlewares=[auth_middleware],client_max_size=10*1024*1024)
-    app.router.add_get('/',index); app.router.add_get('/index.html',index); app.router.add_get('/style.css', style)
-app.router.add_get('/app.js', script) ; app.router.add_get('/health',health)
-    app.router.add_get('/api/config',config); app.router.add_get('/api/products',products); app.router.add_get('/photo/{pid}',photo)
-    app.router.add_get('/api/orders',orders); app.router.add_post('/api/orders',create_order); app.router.add_post('/api/receipt',receipt); app.router.add_post('/api/cargo-receipt',cargo_receipt)
-    app.router.add_get('/api/admin/orders',admin_orders); app.router.add_post('/api/admin/order',admin_update); app.router.add_post('/api/admin/product',admin_product_save); app.router.add_delete('/api/admin/product/{pid}',admin_product_delete); app.router.add_post('/api/support',support)
+    migrate()
+    app = web.Application(
+        middlewares=[auth_middleware],
+        client_max_size=10 * 1024 * 1024
+    )
+
+    app.router.add_get('/', index)
+    app.router.add_get('/index.html', index)
+    app.router.add_get('/style.css', style)
+    app.router.add_get('/app.js', script)
+    app.router.add_get('/health', health)
+
+    app.router.add_get('/api/config', config)
+    app.router.add_get('/api/products', products)
+    app.router.add_get('/photo/{pid}', photo)
+
+    app.router.add_get('/api/orders', orders)
+    app.router.add_post('/api/orders', create_order)
+    app.router.add_post('/api/receipt', receipt)
+    app.router.add_post('/api/cargo-receipt', cargo_receipt)
+
+    app.router.add_get('/api/admin/orders', admin_orders)
+    app.router.add_post('/api/admin/order', admin_update)
+    app.router.add_post('/api/admin/product', admin_product_save)
+    app.router.add_delete('/api/admin/product/{pid}', admin_product_delete)
+    app.router.add_post('/api/support', support)
+
     return app
+
+
 async def start_web_server():
-    runner=web.AppRunner(create_app()); await runner.setup(); site=web.TCPSite(runner,'0.0.0.0',int(os.getenv('PORT','8080'))); await site.start(); return runner
+    runner = web.AppRunner(create_app())
+    await runner.setup()
+    site = web.TCPSite(
+        runner,
+        '0.0.0.0',
+        int(os.getenv('PORT', '8080'))
+    )
+    await site.start()
+    return runner
