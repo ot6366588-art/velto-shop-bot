@@ -53,12 +53,14 @@ async def auth_middleware(request, handler):
 def product_dict(r):
     return {'id':r['id'],'name_ru':r['name_ru'] or '','name_uz':r['name_uz'] or '', 'price':r['price'] or 0,'sizes':[x.strip() for x in (r['sizes'] or '').split(',') if x.strip()],'stock':r['stock'] or 0,'photo':f"/photo/{r['id']}" if r['photo_id'] else None}
 
+
 async def index(request):
     return web.FileResponse(
         INDEX,
         headers={'Content-Type': 'text/html; charset=utf-8'}
     )
-    async def style(request):
+
+async def style(request):
     return web.FileResponse(
         STYLE,
         headers={'Content-Type': 'text/css; charset=utf-8'}
@@ -69,6 +71,7 @@ async def script(request):
         SCRIPT,
         headers={'Content-Type': 'application/javascript; charset=utf-8'}
     )
+
 
 async def style(request):
     return web.FileResponse(
