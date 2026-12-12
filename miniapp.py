@@ -66,24 +66,6 @@ async def style(request):
         headers={'Content-Type': 'text/css; charset=utf-8'}
     )
 
-async def script(request):
-    return web.FileResponse(
-        SCRIPT,
-        headers={'Content-Type': 'application/javascript; charset=utf-8'}
-    )
-
-
-async def style(request):
-    return web.FileResponse(
-        os.path.join(WEBAPP_DIR, 'style.css'),
-        headers={'Content-Type': 'text/css; charset=utf-8'}
-    )
-
-async def script(request):
-    return web.FileResponse(
-        os.path.join(WEBAPP_DIR, 'app.js'),
-        headers={'Content-Type': 'application/javascript; charset=utf-8'}
-    )
 async def health(request): return web.json_response({'ok':True})
 async def config(request):
     u=request['tg_user']; return web.json_response({'shop':SHOP_NAME,'user':{'id':u['id'],'name':u.get('first_name','')},'admin':u['id'] in ADMIN_IDS,'cards':{'humo':HUMO_CARD,'uzcard':UZCARD_CARD},'holder':PAYMENT_HOLDER})
