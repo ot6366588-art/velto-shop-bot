@@ -58,6 +58,17 @@ async def index(request):
         INDEX,
         headers={'Content-Type': 'text/html; charset=utf-8'}
     )
+    async def style(request):
+    return web.FileResponse(
+        STYLE,
+        headers={'Content-Type': 'text/css; charset=utf-8'}
+    )
+
+async def script(request):
+    return web.FileResponse(
+        SCRIPT,
+        headers={'Content-Type': 'application/javascript; charset=utf-8'}
+    )
 
 async def style(request):
     return web.FileResponse(
