@@ -751,3 +751,96 @@ input, textarea {
 #search:focus {
   border-color: #999;
 }
+
+/* VELTO — PRODUCT DETAIL */
+
+.detail-photo {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #f2f2f2;
+  margin: 18px 0;
+}
+
+.detail-photo img {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.detail-info {
+  padding: 4px 2px 12px;
+}
+
+.detail-label {
+  color: #888;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.detail-info h2 {
+  color: #171717;
+  font-size: 25px;
+  letter-spacing: -.7px;
+  margin: 10px 0;
+}
+
+.detail-price {
+  color: #171717;
+  font-size: 21px;
+  font-weight: 800;
+  margin: 12px 0 18px;
+}
+
+.detail-divider {
+  height: 1px;
+  background: #ededed;
+  margin: 18px 0;
+}
+
+.detail-heading {
+  color: #333;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.detail-sizes {
+  flex-wrap: wrap;
+}
+
+.detail-sizes button {
+  min-width: 48px;
+  background: #f5f5f5;
+  color: #171717;
+  border: 1px solid #e7e7e7;
+  border-radius: 10px;
+}
+
+.detail-sizes button.chosen {
+  background: #171717;
+  color: #fff;
+  border-color: #171717;
+}
+
+.detail-stock {
+  color: #777;
+  font-size: 12px;
+  margin: 18px 0;
+}
+
+.detail-add {
+  background: #171717;
+  color: #fff;
+  border-radius: 12px;
+  padding: 15px;
+  font-size: 14px;
+}
+
+.detail-add:disabled {
+  background: #aaa;
+  color: #fff;
+  opacity: .7;
+}
