@@ -105,7 +105,112 @@ function openProduct(id) {
 }
 
 $('#closeModal').onclick=()=>$('#modal').classList.add('hidden');$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.add('hidden')};
-function renderCart(){let total=0;$('#cartItems').innerHTML=cart.map((x,i)=>{let p=products.find(p=>p.id===x.product_id);if(!p)return '';total+=p.price*x.qty;return `<div class="cartrow"><div><b>${esc(lang==='ru'?p.name_ru:p.name_uz||p.name_ru)}</b><div class="muted">${esc(x.size)} · ${money(p.price)}</div></div><div class="qty"><button data-minus="${i}">−</button> ${x.qty} <button data-plus="${i}">+</button><button data-remove="${i}">×</button></div></div>`}).join('')||`<p class="muted">${tr('Корзина пуста','Savatcha bo‘sh')}</p>`;$('#cartTotal').textContent=tr('Итого: ','Jami: ')+money(total);document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>change(+b.dataset.minus,-1));document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>change(+b.dataset.plus,1));document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);persist();renderCart()});$('#checkoutBtn').disabled=!cart.length}
+
+function renderCart() {
+  let total = 0;
+
+  const validCart = cart.filter(x =>
+    products.some(p => p.id === x.product_id)
+  );
+
+  if (validCart.length !== cart.length) {
+    cart = validCart;
+    persist();
+  }
+
+  $('#cartItems').innerHTML = cart.map((x, i) => {
+    const p = products.find(p => p.id === x.product_id);
+    if (!p) return '';
+
+    total += p.price * x.qty;
+
+    return `
+      <article class="cart-product">
+        <img class="cart-photo"
+             src="${esc(p.photo || '')}"
+             alt="${esc(p.name_ru)}"
+             onerror="this.style.visibility='hidden'">
+
+        <div class="cart-product-info">
+          <div class="cart-product-name">
+            ${esc(lang === 'ru' ? p.name_ru : p.name_uz || p.name_ru)}
+          </div>
+
+          <div class="cart-product-size">
+            ${tr('Размер', 'O‘lcham')}: ${esc(x.size)}
+          </div>
+
+          <div class="cart-product-price">
+            ${money(p.price)}
+          </div>
+
+          <div class="cart-controls">
+            <button data-minus="${i}">−</button>
+            <span>${x.qty}</span>
+            <button data-plus="${i}">+</button>
+            <button class="cart-remove" data-remove="${i}">
+              ${tr('Удалить', 'O‘chirish')}
+            </button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('') || `
+    <div class="empty-cart">
+      <div class="empty-cart-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 3h2l2.2 12.2a2 2 0 0 0 2 1.7h8.7a2 2 0 0 0 1.9-1.5L22 7H6"/>
+          <circle cx="10" cy="20" r="1"/>
+          <circle cx="18" cy="20" r="1"/>
+        </svg>
+      </div>
+      <h3>${tr('Ваша корзина пуста', 'Savatchangiz bo‘sh')}</h3>
+      <p>${tr('Добавьте товары, которые вам понравились.', 'Yoqtirgan mahsulotlaringizni qo‘shing.')}</p>
+    </div>
+  `;
+
+  $('#cartTotal').innerHTML = `
+    <div class="cart-summary">
+      <span>${tr('Товары', 'Mahsulotlar')}</span>
+      <strong>${money(total)}</strong>
+    </div>
+    <div class="cart-summary cart-final">
+      <span>${tr('Итого', 'Jami')}</span>
+      <strong>${money(total)}</strong>
+    </div>
+    <p class="cart-note">
+      ${tr('Стоимость карго рассчитывается отдельно.', 'Kargo narxi alohida hisoblanadi.')}
+    </p>
+  `;
+
+  document.querySelectorAll('[data-minus]').forEach(b =>
+    b.onclick = () => change(+b.dataset.minus, -1)
+  );
+
+  document.querySelectorAll('[data-plus]').forEach(b =>
+    b.onclick = () => {
+      const item = cart[+b.dataset.plus];
+      const p = products.find(p => p.id === item.product_id);
+
+      if (item.qty >= Number(p?.stock || 0)) {
+        return toast(tr('Больше нет в наличии', 'Omborda yetarli emas'));
+      }
+
+      change(+b.dataset.plus, 1);
+    }
+  );
+
+  document.querySelectorAll('[data-remove]').forEach(b =>
+    b.onclick = () => {
+      cart.splice(+b.dataset.remove, 1);
+      persist();
+      renderCart();
+    }
+  );
+
+  $('#checkoutBtn').disabled = !cart.length;
+}
+
 function change(i,d){cart[i].qty+=d;if(cart[i].qty<1)cart.splice(i,1);persist();renderCart()}
 $('#checkoutBtn').onclick=()=>{if(!cart.length)return;$('#modalContent').innerHTML=`<h2>${tr('Оформление заказа','Buyurtma berish')}</h2><label>${tr('Ваше имя','Ismingiz')}</label><input id="cname" value="${esc(cfg.user?.name||'')}"><label>${tr('Телефон','Telefon')}</label><input id="cphone" placeholder="+998..."><label>${tr('Адрес доставки','Yetkazib berish manzili')}</label><textarea id="caddress"></textarea><label>${tr('Оплата товара','Tovar to‘lovi')}</label><div class="choice"><button class="chosen" data-method="HUMO">HUMO</button><button data-method="Uzcard">Uzcard</button></div><p class="muted">${tr('Карго оплачивается отдельно после расчёта стоимости администратором.','Kargo narxi administrator hisoblaganidan keyin alohida to‘lanadi.')}</p><button class="primary" id="placeOrder">${tr('Создать заказ','Buyurtma yaratish')}</button>`;$('#modal').classList.remove('hidden');document.querySelectorAll('[data-method]').forEach(b=>b.onclick=()=>{selectedMethod=b.dataset.method;document.querySelectorAll('[data-method]').forEach(x=>x.classList.toggle('chosen',x===b))});$('#placeOrder').onclick=placeOrder};
 async function placeOrder(){try{let data=await api('/api/orders',{method:'POST',body:JSON.stringify({name:$('#cname').value,phone:$('#cphone').value,address:$('#caddress').value,payment_method:selectedMethod,items:cart})});lastOrder=data;cart=[];persist();paymentSheet(data)}catch(e){toast(e.message)}}
