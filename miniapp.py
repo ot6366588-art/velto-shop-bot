@@ -73,7 +73,13 @@ async def script(request):
     )
 
 
-async def health(request): return web.json_response({'ok':True})
+async def health(request):
+    return web.json_response({
+        "ok": True,
+        "index_exists": os.path.exists(INDEX),
+        "index_path": INDEX,
+        "index_size": os.path.getsize(INDEX) if os.path.exists(INDEX) else 0
+    })
 async def config(request):
     u=request['tg_user']; return web.json_response({'shop':SHOP_NAME,'user':{'id':u['id'],'name':u.get('first_name','')},'admin':u['id'] in ADMIN_IDS,'cards':{'humo':HUMO_CARD,'uzcard':UZCARD_CARD},'holder':PAYMENT_HOLDER})
 async def products(request):
