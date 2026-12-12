@@ -844,3 +844,165 @@ input, textarea {
   color: #fff;
   opacity: .7;
 }
+
+/* VELTO — PREMIUM CART */
+
+.cart-product {
+  display: flex;
+  gap: 14px;
+  padding: 13px 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #ededed;
+  border-radius: 0;
+  animation: fadeUp .35s ease both;
+}
+
+.cart-photo {
+  width: 105px;
+  height: 125px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #f2f2f2;
+}
+
+.cart-product-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.cart-product-name {
+  color: #171717;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cart-product-size {
+  color: #888;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.cart-product-price {
+  color: #171717;
+  font-size: 14px;
+  font-weight: 750;
+  margin-top: 9px;
+}
+
+.cart-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.cart-controls button:not(.cart-remove) {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #e7e7e7;
+  border-radius: 50%;
+  background: #fff;
+  color: #171717;
+  font-size: 17px;
+}
+
+.cart-controls span {
+  color: #171717;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cart-controls .cart-remove {
+  width: auto;
+  padding: 4px 0;
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: #999;
+  font-size: 11px;
+}
+
+.cart-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #777;
+  font-size: 13px;
+  padding: 9px 0;
+}
+
+.cart-summary strong {
+  color: #171717;
+  font-weight: 700;
+}
+
+.cart-final {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #ededed;
+  color: #171717;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.cart-final strong {
+  font-size: 19px;
+}
+
+.cart-note {
+  color: #999;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 8px 0 16px;
+}
+
+#checkoutBtn {
+  background: #171717;
+  color: #fff;
+  padding: 16px;
+  border-radius: 13px;
+  font-size: 14px;
+}
+
+#checkoutBtn:disabled {
+  opacity: .4;
+}
+
+.empty-cart {
+  padding: 55px 20px;
+  text-align: center;
+}
+
+.empty-cart-icon {
+  width: 55px;
+  height: 55px;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  background: #f3f3f3;
+  border-radius: 50%;
+}
+
+.empty-cart-icon svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: #555;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.empty-cart h3 {
+  color: #171717;
+  font-size: 16px;
+}
+
+.empty-cart p {
+  color: #999;
+  font-size: 12px;
+}
