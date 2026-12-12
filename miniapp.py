@@ -65,6 +65,13 @@ async def style(request):
         STYLE,
         headers={'Content-Type': 'text/css; charset=utf-8'}
     )
+    
+async def script(request):
+    return web.FileResponse(
+        SCRIPT,
+        headers={'Content-Type': 'application/javascript; charset=utf-8'}
+    )
+
 
 async def health(request): return web.json_response({'ok':True})
 async def config(request):
