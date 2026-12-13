@@ -452,6 +452,43 @@ if(tg?.initDataUnsafe?.user){
  $('userName').textContent='Гость';
 }
 
+
+async function applyStoreDesign(){
+  try{
+    const d = await request('/storefront/settings');
+    const root = document.documentElement;
+
+    if(d.design_bg) root.style.setProperty('--bg', d.design_bg);
+    if(d.design_card) root.style.setProperty('--card', d.design_card);
+    if(d.design_text) root.style.setProperty('--text', d.design_text);
+    if(d.design_accent) root.style.setProperty('--accent', d.design_accent);
+    if(d.design_muted) root.style.setProperty('--muted', d.design_muted);
+
+    const video = document.getElementById('storeVideo');
+
+    if(video && d.design_video){
+      video.src = d.design_video;
+      video.style.display = 'block';
+      video.play().catch(()=>{});
+    }
+
+    if(d.design_banner){
+      const hero = document.querySelector('.hero');
+      if(hero) hero.style.backgroundImage = `url("${d.design_banner}")`;
+    }
+
+    if(d.design_logo){
+      const logo = document.querySelector('.logo');
+      if(logo) logo.textContent = d.design_logo;
+    }
+
+  }catch(e){
+    console.error('Design settings:', e);
+  }
+}
+
+applyStoreDesign();
+
 saveCart();
 loadProducts();
 </script>
