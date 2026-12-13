@@ -1,6 +1,20 @@
 const tg=window.Telegram?.WebApp;tg?.ready();const $=s=>document.querySelector(s),H={'Content-Type':'application/json','X-Telegram-Init-Data':tg?.initData||''},fmt=n=>new Intl.NumberFormat('ru-RU').format(n)+' сум';
 async function api(u,o={}){let r=await fetch('/api'+u,{...o,headers:{...H,...o.headers}}),d=await r.json();if(!r.ok)throw Error(d.detail||'Ошибка');return d}
-function page(p){document.querySelectorAll('aside button').forEach(b=>b.style.color=b.dataset.page===p?'#d7ff64':'#ccc');$('#heading').textContent={overview:'Обзор',products:'Товары',orders:'Заказы',analytics:'Аналитика'}[p];({overview,products,orders,analytics}[p])().catch(e=>$('#content').textContent=e.message)}
+function page(p){
+ document.querySelectorAll('aside button').forEach(b=>
+  b.style.color=b.dataset.page===p?'#d7ff64':'#ccc'
+ );
+ $('#heading').textContent={
+  overview:'Обзор',
+  products:'Товары',
+  orders:'Заказы',
+  analytics:'Аналитика',
+  design:'Дизайн магазина'
+ }[p];
+
+ const pages={overview,products,orders,analytics,design};
+ pages[p]?.().catch(e=>$('#content').textContent=e.message);
+}
 async function overview(){let d=await api('/admin/overview');$('#content').innerHTML=`<div class="stats">${[['Товары',d.products],['Все заказы',d.orders],['Новые заказы',d.new_orders],['Клиенты',d.customers],['Оплаченная выручка',fmt(d.paid_revenue)]].map(x=>`<div class="stat"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('')}</div><div class="panel">Показатели обновляются по данным заказов и каталога.</div>`}
 async function products(){let a=await api('/admin/products');$('#content').innerHTML=`<div class="panel"><h3>Добавить товар</h3><form id="add"><input name="title" placeholder="Название" required><input name="price" type="number" placeholder="Цена" required><input name="category" placeholder="Категория" value="Одежда"><input name="image_url" placeholder="URL изображения"><input name="sizes" placeholder="Размеры" value="Стандарт"><input name="stock" type="number" placeholder="Остаток" value="0"><button class="action">Создать</button></form></div><div class="panel"><table><tr><th>ID</th><th>Товар</th><th>Цена</th><th>Остаток</th><th>Активен</th><th></th></tr>${a.map(p=>`<tr><td>${p.id}</td><td>${p.title}</td><td>${fmt(p.price)}</td><td>${p.stock}</td><td>${p.active?'Да':'Нет'}</td><td><button onclick="removeProduct(${p.id})">Скрыть</button></td></tr>`).join('')}</table></div>`;$('#add').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),d=Object.fromEntries(f);d.price=+d.price;d.stock=+d.stock;await api('/admin/products',{method:'POST',body:JSON.stringify(d)});products()}}
 window.removeProduct=async id=>{if(confirm('Скрыть товар?')){await api('/admin/products/'+id,{method:'DELETE'});products()}};
@@ -8,3 +22,116 @@ async function orders(){let a=await api('/admin/orders');$('#content').innerHTML
 window.setStatus=async(id,status)=>{await api(`/admin/orders/${id}/status`,{method:'PATCH',body:JSON.stringify({status})});alert('Статус обновлён')};
 async function analytics(){let a=await api('/admin/analytics');$('#content').innerHTML=`<div class="panel"><h3>Продажи за последние 30 дней</h3><table><tr><th>Дата</th><th>Заказы</th><th>Сумма заказов</th></tr>${a.map(x=>`<tr><td>${x.date}</td><td>${x.orders}</td><td>${fmt(x.sales)}</td></tr>`).join('')}</table></div>`}
 document.querySelectorAll('aside button').forEach(b=>b.onclick=()=>page(b.dataset.page));$('#refresh').onclick=()=>page(document.querySelector('aside button[style*="rgb"]').dataset.page||'overview');page('overview');
+
+async function design(){
+ const d=await api('/admin/design');
+
+ $('#content').innerHTML=`
+ <div class="panel">
+  <h3>🎨 Визуальный стиль</h3>
+
+  <label>Цвет фона</label>
+  <input type="color" id="d_bg" value="${d.design_bg||'#101010'}">
+
+  <label>Цвет карточек</label>
+  <input type="color" id="d_card" value="${d.design_card||'#191919'}">
+
+  <label>Цвет текста</label>
+  <input type="color" id="d_text" value="${d.design_text||'#ffffff'}">
+
+  <label>Акцентный цвет</label>
+  <input type="color" id="d_accent" value="${d.design_accent||'#d7b77a'}">
+
+  <label>Приглушённый текст</label>
+  <input type="color" id="d_muted" value="${d.design_muted||'#929292'}">
+ </div>
+
+ <div class="panel">
+  <h3>🎬 Видеообои</h3>
+  <p>Загрузите фоновое видео MP4. Максимум 50 МБ.</p>
+  <input type="file" id="d_video_file" accept="video/mp4">
+  <button class="action" onclick="uploadDesign('video')">
+   Загрузить видео
+  </button>
+  <p id="video_status">${d.design_video?'Видео загружено':'Видео не установлено'}</p>
+  <input id="d_video" value="${d.design_video||''}" placeholder="URL видео">
+  <label>Затемнение видео</label>
+  <input type="range" id="d_overlay" min="0" max="90" value="${d.design_overlay||'35'}">
+ </div>
+
+ <div class="panel">
+  <h3>🖼 Баннер</h3>
+  <input type="file" id="d_image_file" accept="image/*">
+  <button class="action" onclick="uploadDesign('image')">
+   Загрузить баннер
+  </button>
+  <p id="image_status">${d.design_banner?'Баннер загружен':'Баннер не установлен'}</p>
+  <input id="d_banner" value="${d.design_banner||''}" placeholder="URL баннера">
+ </div>
+
+ <div class="panel">
+  <h3>Логотип</h3>
+  <input id="d_logo" value="${d.design_logo||''}" placeholder="Название магазина">
+ </div>
+
+ <div class="panel">
+  <button class="action" onclick="saveDesign()">
+   Сохранить и опубликовать
+  </button>
+ </div>`;
+}
+
+window.uploadDesign=async function(kind){
+ const input=kind==='video'?'d_video_file':'d_image_file';
+ const file=$('#'+input).files[0];
+ if(!file)return alert('Сначала выберите файл');
+
+ const status=$('#'+(kind==='video'?'video_status':'image_status'));
+ status.textContent='Загрузка...';
+
+ try{
+  const fd=new FormData();
+  fd.append('file',file);
+
+  const response=await fetch('/api/admin/design/upload?kind='+kind,{
+   method:'POST',
+   headers:{'X-Telegram-Init-Data':tg?.initData||''},
+   body:fd
+  });
+
+  const data=await response.json();
+  if(!response.ok)throw Error(data.detail||'Ошибка загрузки');
+
+  if(kind==='video')$('#d_video').value=data.url;
+  else $('#d_banner').value=data.url;
+
+  status.textContent='Загружено успешно';
+ }catch(e){
+  status.textContent=e.message;
+  alert(e.message);
+ }
+};
+
+window.saveDesign=async function(){
+ const data={
+  design_bg:$('#d_bg').value,
+  design_card:$('#d_card').value,
+  design_text:$('#d_text').value,
+  design_accent:$('#d_accent').value,
+  design_muted:$('#d_muted').value,
+  design_video:$('#d_video').value,
+  design_banner:$('#d_banner').value,
+  design_logo:$('#d_logo').value,
+  design_overlay:$('#d_overlay').value
+ };
+
+ try{
+  await api('/admin/design',{
+   method:'PUT',
+   body:JSON.stringify(data)
+  });
+  alert('Дизайн успешно опубликован!');
+ }catch(e){
+  alert(e.message);
+ }
+};
