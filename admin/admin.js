@@ -1,4 +1,37 @@
 
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+const $ = selector => document.querySelector(selector);
+
+const H = {
+  'Content-Type': 'application/json',
+  'X-Telegram-Init-Data': tg?.initData || ''
+};
+
+const fmt = n =>
+  new Intl.NumberFormat('ru-RU').format(n || 0) + ' сум';
+
+async function api(url, options = {}) {
+  const response = await fetch('/api' + url, {
+    ...options,
+    headers: {
+      ...H,
+      ...options.headers
+    }
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.detail || 'Ошибка API: ' + response.status);
+  }
+
+  return data;
+}
+
+
 function page(p){
   document.querySelectorAll('aside button').forEach(b=>{
     b.style.color=b.dataset.page===p?'#d7ff64':'#ccc';
