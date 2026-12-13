@@ -455,7 +455,7 @@ if(tg?.initDataUnsafe?.user){
 
 async function applyStoreDesign(){
   try{
-    const d = await request('/storefront/settings');
+    const d = await request('/api/storefront/settings');
     const root = document.documentElement;
 
     if(d.design_bg) root.style.setProperty('--bg', d.design_bg);
