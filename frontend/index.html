@@ -1,0 +1,455 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#101010">
+<title>Velto.Shop</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+ --bg:#101010;--card:#191919;--card2:#222;
+ --text:#fff;--muted:#929292;--accent:#d7b77a;
+ --border:#303030;--danger:#ff5656;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ padding-bottom:90px;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{
+ position:sticky;top:0;z-index:10;
+ background:rgba(16,16,16,.96);
+ backdrop-filter:blur(15px);
+ padding:17px 18px;border-bottom:1px solid var(--border);
+ display:flex;justify-content:space-between;align-items:center;
+}
+.logo{font-size:22px;font-weight:900;letter-spacing:2px}
+.logo span{color:var(--accent)}
+.header-btn{
+ background:var(--card);border:1px solid var(--border);
+ color:white;border-radius:12px;padding:10px 13px;
+}
+main{padding:18px;max-width:700px;margin:auto}
+.hero{
+ background:linear-gradient(130deg,#30291e,#171717 65%);
+ border:1px solid #49402f;border-radius:20px;
+ padding:27px 21px;margin-bottom:24px;
+}
+.hero small{color:var(--accent);letter-spacing:3px}
+.hero h1{font-size:30px;line-height:1.15;margin:12px 0}
+.hero p{color:#aaa;font-size:13px}
+.section-title{
+ display:flex;justify-content:space-between;
+ align-items:center;margin:23px 0 15px;
+}
+.section-title h2{font-size:19px;margin:0}
+.muted{color:var(--muted);font-size:12px}
+.search{
+ width:100%;padding:15px;background:var(--card);
+ border:1px solid var(--border);border-radius:13px;
+ color:white;outline:none;margin-bottom:14px;
+}
+.categories{
+ display:flex;gap:9px;overflow-x:auto;padding-bottom:8px;
+ scrollbar-width:none;
+}
+.cat{
+ flex-shrink:0;background:var(--card);
+ color:#aaa;border:1px solid var(--border);
+ border-radius:30px;padding:10px 15px;font-size:12px;
+}
+.cat.active{background:var(--accent);color:#111;border-color:var(--accent)}
+.grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;
+}
+.product{
+ background:var(--card);border:1px solid var(--border);
+ border-radius:16px;overflow:hidden;min-width:0;
+}
+.product img{
+ width:100%;aspect-ratio: .85;object-fit:cover;
+ background:#252525;display:block;
+}
+.product-info{padding:12px}
+.product-name{font-size:14px;font-weight:650;margin-bottom:7px}
+.product-price{color:var(--accent);font-weight:800;font-size:15px}
+.product-bottom{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:5px;margin-top:12px;
+}
+.add{
+ background:var(--accent);color:#111;border:0;
+ border-radius:10px;padding:9px 13px;font-weight:800;
+}
+.panel{
+ display:none;background:var(--card);
+ border:1px solid var(--border);border-radius:17px;
+ padding:17px;margin-top:15px;
+}
+.panel.show{display:block}
+.field{
+ width:100%;padding:14px;margin:7px 0 12px;
+ border-radius:11px;border:1px solid var(--border);
+ background:#111;color:white;outline:none;
+}
+.primary{
+ width:100%;background:var(--accent);color:#111;
+ border:0;border-radius:12px;padding:15px;
+ font-weight:800;margin-top:10px;
+}
+.secondary{
+ width:100%;background:var(--card2);color:white;
+ border:1px solid var(--border);border-radius:12px;
+ padding:13px;margin-top:9px;
+}
+.cart-item{
+ display:flex;justify-content:space-between;gap:10px;
+ border-bottom:1px solid var(--border);padding:13px 0;
+}
+.cart-item img{width:55px;height:65px;object-fit:cover;border-radius:9px}
+.cart-item-info{flex:1;font-size:13px}
+.qty{display:flex;align-items:center;gap:12px;margin-top:9px}
+.qty button{
+ border:0;background:#333;color:white;
+ border-radius:8px;width:27px;height:27px;
+}
+.total{display:flex;justify-content:space-between;margin-top:17px;font-weight:800}
+.empty{text-align:center;color:var(--muted);padding:35px 10px}
+nav{
+ position:fixed;bottom:0;left:0;right:0;z-index:20;
+ background:#171717;border-top:1px solid var(--border);
+ display:flex;justify-content:space-around;
+ padding:10px 3px calc(10px + env(safe-area-inset-bottom));
+}
+nav button{
+ background:none;border:0;color:#888;font-size:10px;
+ display:flex;flex-direction:column;align-items:center;gap:5px;
+}
+nav button.active{color:var(--accent)}
+nav b{font-size:21px;font-weight:500}
+.page{display:none}
+.page.active{display:block}
+.order{
+ background:var(--card);padding:14px;
+ border:1px solid var(--border);border-radius:12px;margin-bottom:10px;
+ font-size:13px;
+}
+.status{color:var(--accent);margin-top:8px}
+.notice{color:var(--muted);font-size:12px;line-height:1.6}
+footer{text-align:center;color:#666;font-size:11px;padding:30px 0}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">VELTO<span>.</span>SHOP</div>
+ <button class="header-btn" onclick="showPage('cart')">🛒 <span id="cartCount">0</span></button>
+</header>
+
+<main>
+<section class="page active" id="home">
+ <div class="hero">
+  <small>VELTO COLLECTION</small>
+  <h1>Твой стиль.<br>Твои правила.</h1>
+  <p>Современная одежда и аксессуары.</p>
+ </div>
+
+ <input class="search" id="search" placeholder="⌕  Поиск товаров..." oninput="renderProducts()">
+
+ <div class="section-title">
+  <h2>Категории</h2>
+ </div>
+ <div class="categories" id="categories">
+  <button class="cat active" onclick="setCategory('',this)">Все</button>
+ </div>
+
+ <div class="section-title">
+  <h2>Каталог</h2>
+  <span class="muted" id="productCount"></span>
+ </div>
+ <div class="grid" id="products">
+  <div class="empty">Загрузка товаров...</div>
+ </div>
+</section>
+
+<section class="page" id="cart">
+ <div class="section-title"><h2>Корзина</h2></div>
+ <div id="cartItems"></div>
+ <div class="panel show" id="checkout">
+  <h3>Оформление заказа</h3>
+  <input class="field" id="customerName" placeholder="Ваше имя">
+  <input class="field" id="phone" placeholder="Номер телефона">
+  <input class="field" id="address" placeholder="Адрес доставки">
+  <div class="total"><span>Итого</span><span id="cartTotal">0 сум</span></div>
+  <button class="primary" onclick="submitOrder()">Оформить заказ</button>
+  <p class="notice">Оплата и подтверждение заказа согласовываются с администрацией магазина.</p>
+ </div>
+</section>
+
+<section class="page" id="cargo">
+ <div class="section-title"><h2>Cargo Calculator</h2></div>
+ <div class="hero">
+  <small>VELTO DELIVERY</small>
+  <h1>Рассчитай стоимость доставки</h1>
+  <p>Узнай предварительную стоимость своего груза.</p>
+ </div>
+ <label class="muted">Вес товара (граммы)</label>
+ <input class="field" id="weight" type="number" min="1" placeholder="Например: 850">
+ <label class="muted">Способ доставки</label>
+ <select class="field" id="method">
+  <option value="air">✈️ Авиа</option>
+  <option value="auto">🚚 Авто</option>
+ </select>
+ <button class="primary" onclick="calculateCargo()">Рассчитать стоимость</button>
+ <div class="panel" id="cargoResult"></div>
+ <p class="notice">Расчёт производится по тарифу за каждые 100 граммов с округлением вверх.</p>
+</section>
+
+<section class="page" id="profile">
+ <div class="section-title"><h2>Мой профиль</h2></div>
+ <div class="hero">
+  <small>VELTO CUSTOMER</small>
+  <h1 id="userName">Покупатель</h1>
+  <p id="userId">Telegram аккаунт</p>
+ </div>
+ <div class="section-title"><h2>Мои заказы</h2></div>
+ <div id="myOrders"><div class="empty">Загрузка заказов...</div></div>
+ <button class="secondary" onclick="loadOrders()">↻ Обновить заказы</button>
+</section>
+
+<footer>VELTO.SHOP · PREMIUM EXPERIENCE</footer>
+</main>
+
+<nav>
+ <button class="active" onclick="showPage('home',this)"><b>⌂</b>Главная</button>
+ <button onclick="showPage('cargo',this)"><b>◈</b>Cargo</button>
+ <button onclick="showPage('cart',this)"><b>▢</b>Корзина</button>
+ <button onclick="showPage('profile',this)"><b>◎</b>Профиль</button>
+</nav>
+
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();}
+
+const API='';
+let products=[];
+let cart=JSON.parse(localStorage.getItem('velto_cart')||'[]');
+let category='';
+
+const money=n=>Number(n||0).toLocaleString('ru-RU')+' сум';
+const $=id=>document.getElementById(id);
+
+function headers(){
+ const initData=tg?.initData||'';
+ return {
+  'Content-Type':'application/json',
+  'X-Telegram-Init-Data':initData,
+  'Authorization':initData?'tma '+initData:''
+ };
+}
+
+async function request(url,options={}){
+ const response=await fetch(API+url,{
+  ...options,
+  headers:{...headers(),...(options.headers||{})}
+ });
+ if(!response.ok){
+  let msg='Ошибка сервера: '+response.status;
+  try{const data=await response.json();msg=data.detail||msg;}catch(e){}
+  throw new Error(msg);
+ }
+ return response.json();
+}
+
+async function loadProducts(){
+ try{
+  products=await request('/api/products');
+  renderCategories();
+  renderProducts();
+ }catch(e){
+  $('products').innerHTML='<div class="empty">Не удалось загрузить каталог.<br>'+e.message+'</div>';
+ }
+}
+
+function renderCategories(){
+ const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
+ $('categories').innerHTML=
+ '<button class="cat active" onclick="setCategory(\'\',this)">Все</button>'+
+ cats.map(c=>`<button class="cat" onclick="setCategory(${JSON.stringify(c)},this)">${escapeHTML(c)}</button>`).join('');
+}
+
+function setCategory(c,el){
+ category=c;
+ document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));
+ el.classList.add('active');
+ renderProducts();
+}
+
+function renderProducts(){
+ const q=$('search').value.toLowerCase();
+ const list=products.filter(p=>
+ (!category||p.category===category)&&
+ (p.title||'').toLowerCase().includes(q)
+ );
+ $('productCount').textContent=list.length+' товаров';
+ $('products').innerHTML=list.length?list.map(p=>`
+ <article class="product">
+  <img src="${escapeAttr(p.image_url||'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+  <div class="product-info">
+   <div class="product-name">${escapeHTML(p.title)}</div>
+   <div class="muted">${escapeHTML(p.category||'')}</div>
+   <div class="product-bottom">
+    <span class="product-price">${money(p.price)}</span>
+    <button class="add" onclick="addCart(${p.id})">+</button>
+   </div>
+  </div>
+ </article>`).join(''):'<div class="empty">Товары не найдены</div>';
+}
+
+function escapeHTML(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s){return escapeHTML(s);}
+
+function saveCart(){
+ localStorage.setItem('velto_cart',JSON.stringify(cart));
+ $('cartCount').textContent=cart.reduce((s,x)=>s+x.quantity,0);
+ renderCart();
+}
+
+function addCart(id){
+ const p=products.find(x=>x.id===id);
+ if(!p)return;
+ const item=cart.find(x=>x.product_id===id);
+ if(item)item.quantity++;
+ else cart.push({product_id:id,title:p.title,price:p.price,image_url:p.image_url,quantity:1,size:''});
+ saveCart();
+ if(tg)tg.HapticFeedback?.impactOccurred('light');
+}
+
+function changeQty(id,delta){
+ const item=cart.find(x=>x.product_id===id);
+ if(!item)return;
+ item.quantity+=delta;
+ if(item.quantity<=0)cart=cart.filter(x=>x.product_id!==id);
+ saveCart();
+}
+
+function renderCart(){
+ $('cartCount').textContent=cart.reduce((s,x)=>s+x.quantity,0);
+ $('cartItems').innerHTML=cart.length?cart.map(x=>`
+ <div class="cart-item">
+  <img src="${escapeAttr(x.image_url||'')}" onerror="this.style.display='none'">
+  <div class="cart-item-info">
+   <b>${escapeHTML(x.title)}</b><br>
+   <span class="product-price">${money(x.price)}</span>
+   <div class="qty">
+    <button onclick="changeQty(${x.product_id},-1)">−</button>
+    ${x.quantity}
+    <button onclick="changeQty(${x.product_id},1)">+</button>
+   </div>
+  </div>
+  <b>${money(x.price*x.quantity)}</b>
+ </div>`).join(''):'<div class="empty">🛒<br>Корзина пока пуста</div>';
+
+ $('cartTotal').textContent=money(cart.reduce((s,x)=>s+x.price*x.quantity,0));
+ $('checkout').style.display=cart.length?'block':'none';
+}
+
+async function submitOrder(){
+ if(!cart.length)return alert('Корзина пуста');
+ if(!tg?.initData)return alert('Откройте магазин через Telegram');
+
+ const payload={
+  customer_name:$('customerName').value.trim(),
+  phone:$('phone').value.trim(),
+  address:$('address').value.trim(),
+  items:cart.map(x=>({
+   product_id:x.product_id,
+   quantity:x.quantity,
+   size:x.size||''
+  }))
+ };
+
+ if(!payload.customer_name||!payload.phone||!payload.address)
+ return alert('Заполните все поля');
+
+ try{
+  const result=await request('/api/orders',{
+   method:'POST',body:JSON.stringify(payload)
+  });
+  alert('Заказ №'+result.id+' успешно оформлен!');
+  cart=[];
+  saveCart();
+  showPage('profile');
+  loadOrders();
+ }catch(e){alert(e.message);}
+}
+
+async function calculateCargo(){
+ const weight=Number($('weight').value);
+ const method=$('method').value;
+ if(!weight||weight<=0)return alert('Введите корректный вес');
+
+ try{
+  const result=await request(`/api/cargo/quote?weight_grams=${weight}&method=${method}`);
+  $('cargoResult').classList.add('show');
+  $('cargoResult').innerHTML=`
+   <div class="muted">Предварительная стоимость</div>
+   <h1 style="color:var(--accent)">${money(result.cost)}</h1>
+   <p>Вес: ${result.weight_grams} г</p>
+   <p>Расчётных единиц: ${result.units_100g}</p>
+   <p>Тариф: ${money(result.rate)} / 100 г</p>`;
+ }catch(e){alert(e.message);}
+}
+
+async function loadOrders(){
+ if(!tg?.initData){
+  $('myOrders').innerHTML='<div class="empty">Войдите через Telegram</div>';
+  return;
+ }
+ try{
+  const rows=await request('/api/my/orders');
+  $('myOrders').innerHTML=rows.length?rows.map(o=>`
+   <div class="order">
+    <b>Заказ №${o.id}</b>
+    <p>${money(o.total)}</p>
+    <div class="status">${escapeHTML(o.status)}</div>
+    <div class="muted">${escapeHTML(o.created_at||'')}</div>
+   </div>`).join(''):'<div class="empty">У вас пока нет заказов</div>';
+ }catch(e){
+  $('myOrders').innerHTML='<div class="empty">'+escapeHTML(e.message)+'</div>';
+ }
+}
+
+function showPage(name,button){
+ document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+ $(name).classList.add('active');
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ if(button)button.classList.add('active');
+ else document.querySelectorAll('nav button').forEach((x,i)=>{
+  if(['home','cargo','cart','profile'][i]===name)x.classList.add('active');
+ });
+ window.scrollTo(0,0);
+ if(name==='profile')loadOrders();
+ if(name==='cart')renderCart();
+}
+
+if(tg?.initDataUnsafe?.user){
+ const u=tg.initDataUnsafe.user;
+ $('userName').textContent=[u.first_name,u.last_name].filter(Boolean).join(' ')||'Покупатель';
+ $('userId').textContent='ID: '+u.id;
+}else{
+ $('userName').textContent='Гость';
+}
+
+saveCart();
+loadProducts();
+</script>
+</body>
+</html>
