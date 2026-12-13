@@ -1,15 +1,23 @@
 import os
 import uuid
+import json
+import math
+import secrets
+
 from pathlib import Path
-from fastapi import UploadFile, File
-from fastapi.staticfiles import StaticFiles
-import json, math, secrets
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException, Header
+
+from fastapi import (
+    FastAPI, Depends, HTTPException, Header,
+    UploadFile, File
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
+
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+
 from app.db import Base, engine, get_db
 from app.models import Product, Order, CargoParcel, Setting
 from app.schemas import OrderCreate, ProductCreate, StatusUpdate
