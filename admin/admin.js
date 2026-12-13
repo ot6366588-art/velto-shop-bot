@@ -175,30 +175,3 @@ window.saveDesign=async function(){
   alert(e.message);
  }
 };
-
-
-/* VELTO DESIGN STUDIO */
-
-.panel h3{
-  color:#d7ff64;
-  margin-top:5px;
-}
-
-.panel input[type="file"]{
-  display:block;
-  margin:15px 0;
-}
-
-.panel button{
-  cursor:pointer;
-}
-
-.panel input{
-  max-width:100%;
-}
-
-@media(max-width:650px){
-  .panel{
-    overflow-x:auto;
-  }
-}
