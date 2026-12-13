@@ -1,5 +1,4 @@
-const tg=window.Telegram?.WebApp;tg?.ready();const $=s=>document.querySelector(s),H={'Content-Type':'application/json','X-Telegram-Init-Data':tg?.initData||''},fmt=n=>new Intl.NumberFormat('ru-RU').format(n)+' сум';
-async function api(u,o={}){let r=await fetch('/api'+u,{...o,headers:{...H,...o.headers}}),d=await r.json();if(!r.ok)throw Error(d.detail||'Ошибка');return d}
+
 function page(p){
   document.querySelectorAll('aside button').forEach(b=>{
     b.style.color=b.dataset.page===p?'#d7ff64':'#ccc';
@@ -12,6 +11,16 @@ function page(p){
     analytics:'Аналитика',
     design:'Дизайн магазина'
   }[p];
+
+  const pages={overview,products,orders,analytics,design};
+
+  if(pages[p]){
+    pages[p]().catch(e=>{
+      $('#content').textContent='Ошибка: '+e.message;
+    });
+  }
+}
+
 
   ({
     overview,
