@@ -22,18 +22,6 @@ function page(p){
 }
 
 
-  ({
-    overview,
-    products,
-    orders,
-    analytics,
-    design
-  }[p])().catch(e=>$('#content').textContent=e.message);
-}
-
- const pages={overview,products,orders,analytics,design};
- pages[p]?.().catch(e=>$('#content').textContent=e.message);
-}
 async function overview(){let d=await api('/admin/overview');$('#content').innerHTML=`<div class="stats">${[['Товары',d.products],['Все заказы',d.orders],['Новые заказы',d.new_orders],['Клиенты',d.customers],['Оплаченная выручка',fmt(d.paid_revenue)]].map(x=>`<div class="stat"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('')}</div><div class="panel">Показатели обновляются по данным заказов и каталога.</div>`}
 async function products(){let a=await api('/admin/products');$('#content').innerHTML=`<div class="panel"><h3>Добавить товар</h3><form id="add"><input name="title" placeholder="Название" required><input name="price" type="number" placeholder="Цена" required><input name="category" placeholder="Категория" value="Одежда"><input name="image_url" placeholder="URL изображения"><input name="sizes" placeholder="Размеры" value="Стандарт"><input name="stock" type="number" placeholder="Остаток" value="0"><button class="action">Создать</button></form></div><div class="panel"><table><tr><th>ID</th><th>Товар</th><th>Цена</th><th>Остаток</th><th>Активен</th><th></th></tr>${a.map(p=>`<tr><td>${p.id}</td><td>${p.title}</td><td>${fmt(p.price)}</td><td>${p.stock}</td><td>${p.active?'Да':'Нет'}</td><td><button onclick="removeProduct(${p.id})">Скрыть</button></td></tr>`).join('')}</table></div>`;$('#add').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),d=Object.fromEntries(f);d.price=+d.price;d.stock=+d.stock;await api('/admin/products',{method:'POST',body:JSON.stringify(d)});products()}}
 window.removeProduct=async id=>{if(confirm('Скрыть товар?')){await api('/admin/products/'+id,{method:'DELETE'});products()}};
