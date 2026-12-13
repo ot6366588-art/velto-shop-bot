@@ -145,3 +145,51 @@ window.saveDesign=async function(){
   alert(e.message);
  }
 };
+
+/* VELTO DESIGN STUDIO */
+
+#designForm{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+#designForm label{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  color:#ccc;
+  font-size:13px;
+}
+
+#designForm input[type="color"]{
+  width:100%;
+  height:45px;
+  cursor:pointer;
+}
+
+#designForm input,
+#designVideo,
+#designBanner{
+  max-width:100%;
+}
+
+.panel h3{
+  color:#d7ff64;
+  margin-top:5px;
+}
+
+.panel input[type="file"]{
+  display:block;
+  margin:15px 0;
+}
+
+.panel button{
+  cursor:pointer;
+}
+
+@media(max-width:650px){
+  #designForm label{
+    width:100%;
+  }
+}
