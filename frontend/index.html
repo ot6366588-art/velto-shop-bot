@@ -6,41 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#101010">
 <title>Velto.Shop</title>
-async function applyStoreDesign(){
-  try{
-    const d = await request('/storefront/settings');
-    const root = document.documentElement;
-
-    if(d.design_bg) root.style.setProperty('--bg', d.design_bg);
-    if(d.design_card) root.style.setProperty('--card', d.design_card);
-    if(d.design_text) root.style.setProperty('--text', d.design_text);
-    if(d.design_accent) root.style.setProperty('--accent', d.design_accent);
-    if(d.design_muted) root.style.setProperty('--muted', d.design_muted);
-
-    const video = document.getElementById('storeVideo');
-
-    if(video && d.design_video){
-      video.src = d.design_video;
-      video.style.display = 'block';
-      video.style.opacity = String(
-        1 - Math.min(90, Math.max(0, Number(d.design_overlay || 35))) / 100
-      );
-      video.play().catch(()=>{});
-    }
-
-    if(d.design_banner){
-      const hero = document.querySelector('.hero');
-      if(hero) hero.style.backgroundImage = `url("${d.design_banner}")`;
-    }
-
-    if(d.design_logo){
-      const logo = document.querySelector('.logo');
-      if(logo) logo.textContent = d.design_logo;
-    }
-  }catch(e){
-    console.error('Design settings:', e);
-  }
-}
 
 applyStoreDesign();
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
