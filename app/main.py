@@ -141,11 +141,14 @@ def add_cargo(payload:dict,user=Depends(get_user),db:Session=Depends(get_db)):
         method=method,weight_grams=weight,cost=math.ceil(weight/100)*rate,status=payload.get("status","Ожидает поступления"))
     db.add(parcel); db.commit(); return {"ok":True,"tracking_code":parcel.tracking_code}
 
+
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 @app.get("/admin", include_in_schema=False)
 def admin_redirect():
-    return RedirectResponse(url="/admin/")
+    return RedirectResponse(url="/admin/index.html")
 
-app.mount("/admin",StaticFiles(directory="admin",html=True),name="admin")
-app.mount("/",StaticFiles(directory="frontend",html=True),name="frontend")
+app.mount("/admin", StaticFiles(directory="admin", html=True), name="admin")
+app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
+
