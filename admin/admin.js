@@ -56,7 +56,119 @@ function page(p){
 
 
 async function overview(){let d=await api('/admin/overview');$('#content').innerHTML=`<div class="stats">${[['Товары',d.products],['Все заказы',d.orders],['Новые заказы',d.new_orders],['Клиенты',d.customers],['Оплаченная выручка',fmt(d.paid_revenue)]].map(x=>`<div class="stat"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('')}</div><div class="panel">Показатели обновляются по данным заказов и каталога.</div>`}
-async function products(){let a=await api('/admin/products');$('#content').innerHTML=`<div class="panel"><h3>Добавить товар</h3><form id="add"><input name="title" placeholder="Название" required><input name="price" type="number" placeholder="Цена" required><input name="category" placeholder="Категория" value="Одежда"><input name="image_url" placeholder="URL изображения"><input name="sizes" placeholder="Размеры" value="Стандарт"><input name="stock" type="number" placeholder="Остаток" value="0"><button class="action">Создать</button></form></div><div class="panel"><table><tr><th>ID</th><th>Товар</th><th>Цена</th><th>Остаток</th><th>Активен</th><th></th></tr>${a.map(p=>`<tr><td>${p.id}</td><td>${p.title}</td><td>${fmt(p.price)}</td><td>${p.stock}</td><td>${p.active?'Да':'Нет'}</td><td><button onclick="removeProduct(${p.id})">Скрыть</button></td></tr>`).join('')}</table></div>`;$('#add').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),d=Object.fromEntries(f);d.price=+d.price;d.stock=+d.stock;await api('/admin/products',{method:'POST',body:JSON.stringify(d)});products()}}
+
+async function products(){
+  let a = await api('/admin/products');
+
+  $('#content').innerHTML = `
+    <div class="panel">
+      <h3>Добавить товар</h3>
+
+      <form id="add">
+        <input name="title" placeholder="Название" required>
+        <input name="price" type="number" placeholder="Цена" required>
+        <input name="category" placeholder="Категория" value="Одежда">
+
+        <label>Фотография товара</label>
+        <input
+          type="file"
+          id="product_image"
+          accept="image/jpeg,image/png,image/webp"
+          required
+        >
+
+        <p id="product_upload_status">Фото ещё не выбрано</p>
+
+        <input name="sizes" placeholder="Размеры" value="Стандарт">
+        <input name="stock" type="number" placeholder="Остаток" value="0">
+
+        <button class="action" type="submit">Создать товар</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <table>
+        <tr>
+          <th>ID</th>
+          <th>Товар</th>
+          <th>Цена</th>
+          <th>Остаток</th>
+          <th>Активен</th>
+          <th></th>
+        </tr>
+        ${a.map(p=>`
+          <tr>
+            <td>${p.id}</td>
+            <td>${p.title}</td>
+            <td>${fmt(p.price)}</td>
+            <td>${p.stock}</td>
+            <td>${p.active?'Да':'Нет'}</td>
+            <td><button onclick="removeProduct(${p.id})">Скрыть</button></td>
+          </tr>
+        `).join('')}
+      </table>
+    </div>
+  `;
+
+  $('#add').onsubmit = async e => {
+    e.preventDefault();
+
+    const button = e.target.querySelector('button[type="submit"]');
+    const status = $('#product_upload_status');
+    const file = $('#product_image').files[0];
+
+    if(!file) return alert('Выберите фотографию товара');
+
+    button.disabled = true;
+
+    try{
+      status.textContent = 'Загружаем фотографию...';
+
+      const fd = new FormData();
+      fd.append('file', file);
+
+      const response = await fetch(
+        '/api/admin/design/upload?kind=image',
+        {
+          method: 'POST',
+          headers: {
+            'X-Telegram-Init-Data': tg?.initData || ''
+          },
+          body: fd
+        }
+      );
+
+      const uploaded = await response.json();
+
+      if(!response.ok){
+        throw Error(uploaded.detail || 'Ошибка загрузки фотографии');
+      }
+
+      status.textContent = 'Фотография загружена. Создаём товар...';
+
+      const f = new FormData(e.target);
+      const d = Object.fromEntries(f);
+
+      d.price = Number(d.price);
+      d.stock = Number(d.stock);
+      d.image_url = uploaded.url;
+
+      await api('/admin/products', {
+        method: 'POST',
+        body: JSON.stringify(d)
+      });
+
+      alert('Товар успешно создан!');
+      await products();
+
+    }catch(err){
+      alert(err.message);
+      status.textContent = 'Ошибка: ' + err.message;
+      button.disabled = false;
+    }
+  };
+}
+
 window.removeProduct=async id=>{if(confirm('Скрыть товар?')){await api('/admin/products/'+id,{method:'DELETE'});products()}};
 async function orders(){let a=await api('/admin/orders');$('#content').innerHTML=`<div class="panel"><table><tr><th>Заказ</th><th>Клиент</th><th>Телефон</th><th>Сумма</th><th>Статус</th><th>Дата</th></tr>${a.map(o=>`<tr><td>#${o.id}</td><td>${o.customer_name}<br><small>${o.telegram_id}</small></td><td>${o.phone}</td><td>${fmt(o.total)}</td><td><select onchange="setStatus(${o.id},this.value)">${['Новый','Подтверждён','Собирается','Отправлен','Доставлен','Отменён','Оплачено'].map(s=>`<option ${o.status===s||o.payment_status===s?'selected':''}>${s}</option>`).join('')}</select></td><td>${new Date(o.created_at).toLocaleString()}</td></tr>`).join('')}</table></div>`}
 window.setStatus=async(id,status)=>{await api(`/admin/orders/${id}/status`,{method:'PATCH',body:JSON.stringify({status})});alert('Статус обновлён')};
