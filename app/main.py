@@ -154,6 +154,98 @@ from fastapi.staticfiles import StaticFiles
 def admin_redirect():
     return RedirectResponse(url="/admin/index.html")
 
+
+# ==============================
+# VELTO SHOP DESIGN STUDIO
+# ==============================
+
+@app.get("/api/storefront/settings")
+def storefront_settings(db: Session = Depends(get_db)):
+    rows = db.query(Setting).all()
+    return {x.key: x.value for x in rows
+            if x.key.startswith("design_")}
+
+
+@app.get("/api/admin/design")
+def get_design(user=Depends(get_user), db: Session = Depends(get_db)):
+    require_admin(user)
+    rows = db.query(Setting).filter(
+        Setting.key.startswith("design_")
+    ).all()
+    return {x.key: x.value for x in rows}
+
+
+@app.put("/api/admin/design")
+def save_design(payload: dict, user=Depends(get_user),
+                db: Session = Depends(get_db)):
+    require_admin(user)
+
+    allowed = {
+        "design_bg", "design_card", "design_text",
+        "design_accent", "design_muted",
+        "design_video", "design_banner",
+        "design_logo", "design_overlay"
+    }
+
+    for key, value in payload.items():
+        if key not in allowed:
+            continue
+        if not isinstance(value, str) or len(value) > 2000:
+            raise HTTPException(400, "Некорректная настройка")
+
+        setting = db.get(Setting, key)
+        if setting:
+            setting.value = value
+        else:
+            db.add(Setting(key=key, value=value))
+
+    db.commit()
+    return {"ok": True}
+
+
+DESIGN_UPLOAD_DIR = Path("uploads")
+DESIGN_UPLOAD_DIR.mkdir(exist_ok=True)
+
+
+@app.post("/api/admin/design/upload")
+async def upload_design(
+    file: UploadFile = File(...),
+    kind: str = "video",
+    user=Depends(get_user),
+):
+    require_admin(user)
+
+    extensions = {
+        "video": {".mp4"},
+        "image": {".jpg", ".jpeg", ".png", ".webp"}
+    }
+
+    if kind not in extensions:
+        raise HTTPException(400, "Неизвестный тип файла")
+
+    ext = Path(file.filename or "").suffix.lower()
+
+    if ext not in extensions[kind]:
+        raise HTTPException(400, "Неподдерживаемый формат файла")
+
+    content = await file.read(50 * 1024 * 1024 + 1)
+
+    if not content or len(content) > 50 * 1024 * 1024:
+        raise HTTPException(400, "Файл пустой или больше 50 МБ")
+
+    filename = uuid.uuid4().hex + ext
+    path = DESIGN_UPLOAD_DIR / filename
+
+    with open(path, "wb") as f:
+        f.write(content)
+
+    return {"ok": True, "url": "/uploads/" + filename}
+
+app.mount(
+    "/uploads",
+    StaticFiles(directory="uploads"),
+    name="uploads"
+)
 app.mount("/admin", StaticFiles(directory="admin", html=True), name="admin")
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
 
