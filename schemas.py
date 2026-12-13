@@ -1,0 +1,26 @@
+from pydantic import BaseModel, Field
+from typing import List
+
+class OrderItem(BaseModel):
+    product_id: int
+    quantity: int = Field(ge=1, le=30)
+    size: str = ""
+
+class OrderCreate(BaseModel):
+    customer_name: str = Field(min_length=2, max_length=160)
+    phone: str = Field(min_length=5, max_length=40)
+    address: str = Field(default="", max_length=500)
+    items: List[OrderItem]
+
+class ProductCreate(BaseModel):
+    title: str
+    description: str = ""
+    category: str = "Одежда"
+    price: int = Field(ge=0)
+    image_url: str = ""
+    sizes: str = "Стандарт"
+    stock: int = Field(default=0, ge=0)
+    active: bool = True
+
+class StatusUpdate(BaseModel):
+    status: str

@@ -1,0 +1,145 @@
+import json, math, secrets
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Depends, HTTPException, Header
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session
+from sqlalchemy import func
+from app.db import Base, engine, get_db
+from app.models import Product, Order, CargoParcel, Setting
+from app.schemas import OrderCreate, ProductCreate, StatusUpdate
+from app.security import get_user, require_admin
+from app.config import CARGO_AIR_PER_100G, CARGO_AUTO_PER_100G
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
+
+app = FastAPI(title="Velto.Shop API", version="1.0.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+def product_out(p):
+    return {"id":p.id,"title":p.title,"description":p.description,"category":p.category,
+            "price":p.price,"image_url":p.image_url,"sizes":p.sizes,"stock":p.stock}
+
+@app.get("/api/health")
+def health():
+    return {"ok":True,"service":"Velto.Shop"}
+
+@app.get("/api/products")
+def products(category: str = "", q: str = "", db: Session = Depends(get_db)):
+    query = db.query(Product).filter(Product.active == True)
+    if category: query = query.filter(Product.category == category)
+    if q: query = query.filter(Product.title.ilike(f"%{q}%"))
+    return [product_out(p) for p in query.order_by(Product.created_at.desc()).all()]
+
+@app.get("/api/categories")
+def categories(db: Session = Depends(get_db)):
+    return [x[0] for x in db.query(Product.category).filter(Product.active == True).distinct().all()]
+
+@app.post("/api/orders")
+def create_order(payload: OrderCreate, user=Depends(get_user), db: Session=Depends(get_db)):
+    if not payload.items: raise HTTPException(400, "Корзина пуста")
+    lines, total = [], 0
+    for item in payload.items:
+        p = db.get(Product, item.product_id)
+        if not p or not p.active: raise HTTPException(404, "Товар не найден")
+        if p.stock < item.quantity: raise HTTPException(409, f"Недостаточно остатка: {p.title}")
+        line_total = p.price * item.quantity
+        total += line_total
+        lines.append({"product_id":p.id,"title":p.title,"price":p.price,"quantity":item.quantity,"size":item.size})
+        p.stock -= item.quantity
+    order = Order(telegram_id=int(user["id"]), customer_name=payload.customer_name,
+        phone=payload.phone, address=payload.address, items_json=json.dumps(lines,ensure_ascii=False), total=total)
+    db.add(order); db.commit(); db.refresh(order)
+    return {"id":order.id,"total":total,"status":order.status}
+
+@app.get("/api/my/orders")
+def my_orders(user=Depends(get_user), db: Session=Depends(get_db)):
+    rows=db.query(Order).filter(Order.telegram_id==int(user["id"])).order_by(Order.created_at.desc()).all()
+    return [{"id":o.id,"items":json.loads(o.items_json),"total":o.total,"status":o.status,
+             "payment_status":o.payment_status,"created_at":o.created_at.isoformat()} for o in rows]
+
+@app.get("/api/cargo/quote")
+def cargo_quote(weight_grams: int, method: str):
+    if weight_grams <= 0 or weight_grams > 100000: raise HTTPException(400,"Укажите корректный вес")
+    if method not in ("air","auto"): raise HTTPException(400,"Неизвестный способ доставки")
+    rate=CARGO_AIR_PER_100G if method=="air" else CARGO_AUTO_PER_100G
+    units=math.ceil(weight_grams/100)
+    return {"weight_grams":weight_grams,"method":method,"units_100g":units,"rate":rate,"cost":units*rate}
+
+@app.get("/api/cargo/my")
+def my_cargo(user=Depends(get_user),db:Session=Depends(get_db)):
+    rows=db.query(CargoParcel).filter(CargoParcel.telegram_id==int(user["id"])).order_by(CargoParcel.created_at.desc()).all()
+    return [{"tracking_code":x.tracking_code,"method":x.method,"weight_grams":x.weight_grams,
+             "cost":x.cost,"status":x.status} for x in rows]
+
+@app.get("/api/admin/overview")
+def admin_overview(user=Depends(get_user),db:Session=Depends(get_db)):
+    require_admin(user)
+    revenue=db.query(func.coalesce(func.sum(Order.total),0)).filter(Order.payment_status=="Оплачено").scalar()
+    return {"products":db.query(Product).count(),"orders":db.query(Order).count(),
+            "new_orders":db.query(Order).filter(Order.status=="Новый").count(),
+            "customers":db.query(func.count(func.distinct(Order.telegram_id))).scalar(),
+            "paid_revenue":int(revenue or 0)}
+
+@app.get("/api/admin/products")
+def admin_products(user=Depends(get_user),db:Session=Depends(get_db)):
+    require_admin(user)
+    return [product_out(p) for p in db.query(Product).order_by(Product.id.desc()).all()]
+
+@app.post("/api/admin/products")
+def add_product(payload:ProductCreate,user=Depends(get_user),db:Session=Depends(get_db)):
+    require_admin(user); p=Product(**payload.model_dump()); db.add(p); db.commit(); db.refresh(p)
+    return product_out(p)
+
+@app.put("/api/admin/products/{product_id}")
+def update_product(product_id:int,payload:ProductCreate,user=Depends(get_user),db:Session=Depends(get_db)):
+    require_admin(user); p=db.get(Product,product_id)
+    if not p: raise HTTPException(404,"Товар не найден")
+    for k,v in payload.model_dump().items(): setattr(p,k,v)
+    db.commit(); return product_out(p)
+
+@app.delete("/api/admin/products/{product_id}")
+def delete_product(product_id:int,user=Depends(get_user),db:Session=Depends(get_db)):
+    require_admin(user); p=db.get(Product,product_id)
+    if not p: raise HTTPException(404,"Товар не найден")
+    p.active=False; db.commit(); return {"ok":True}
+
+@app.get("/api/admin/orders")
+def admin_orders(user=Depends(get_user),db:Session=Depends(get_db)):
+    require_admin(user)
+    rows=db.query(Order).order_by(Order.created_at.desc()).limit(500).all()
+    return [{"id":o.id,"telegram_id":o.telegram_id,"customer_name":o.customer_name,"phone":o.phone,
+             "items":json.loads(o.items_json),"total":o.total,"status":o.status,
+             "payment_status":o.payment_status,"created_at":o.created_at.isoformat()} for o in rows]
+
+@app.patch("/api/admin/orders/{order_id}/status")
+def order_status(order_id:int,payload:StatusUpdate,user=Depends(get_user),db:Session=Depends(get_db)):
+    require_admin(user); o=db.get(Order,order_id)
+    if not o: raise HTTPException(404,"Заказ не найден")
+    allowed={"Новый","Подтверждён","Собирается","Отправлен","Доставлен","Отменён","Оплачено","Ожидает оплаты"}
+    if payload.status not in allowed: raise HTTPException(400,"Недопустимый статус")
+    if payload.status=="Оплачено": o.payment_status="Оплачено"
+    else: o.status=payload.status
+    db.commit(); return {"ok":True}
+
+@app.get("/api/admin/analytics")
+def analytics(user=Depends(get_user),db:Session=Depends(get_db)):
+    require_admin(user)
+    rows=db.query(func.date(Order.created_at),func.count(Order.id),func.coalesce(func.sum(Order.total),0)).group_by(func.date(Order.created_at)).order_by(func.date(Order.created_at).desc()).limit(30).all()
+    return [{"date":str(d),"orders":int(n),"sales":int(s)} for d,n,s in rows]
+
+@app.post("/api/admin/cargo")
+def add_cargo(payload:dict,user=Depends(get_user),db:Session=Depends(get_db)):
+    require_admin(user)
+    tid=int(payload.get("telegram_id",0)); weight=int(payload.get("weight_grams",0)); method=payload.get("method")
+    if tid<=0 or weight<=0 or method not in ("air","auto"): raise HTTPException(400,"Проверьте данные")
+    rate=CARGO_AIR_PER_100G if method=="air" else CARGO_AUTO_PER_100G
+    parcel=CargoParcel(telegram_id=tid,tracking_code=payload.get("tracking_code") or "VLT-"+secrets.token_hex(4).upper(),
+        method=method,weight_grams=weight,cost=math.ceil(weight/100)*rate,status=payload.get("status","Ожидает поступления"))
+    db.add(parcel); db.commit(); return {"ok":True,"tracking_code":parcel.tracking_code}
+
+app.mount("/admin",StaticFiles(directory="admin",html=True),name="admin")
+app.mount("/",StaticFiles(directory="frontend",html=True),name="frontend")

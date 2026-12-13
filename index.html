@@ -1,0 +1,9 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101010"><title>Velto.Shop</title><link rel="stylesheet" href="/style.css"><script src="https://telegram.org/js/telegram-web-app.js"></script></head>
+<body><header class="top"><div><small>PREMIUM STORE</small><h1>VELTO<span>.</span></h1></div><button id="ordersBtn" class="iconbtn">Заказы</button></header>
+<section class="hero"><div><span class="eyebrow">NEW COLLECTION</span><h2>Твой стиль.<br>Твои правила.</h2><p>Одежда и аксессуары с доставкой.</p></div></section>
+<div class="toolbar"><input id="search" placeholder="Поиск товаров"><select id="category"><option value="">Все категории</option></select></div>
+<main><div class="sectionhead"><h2>Каталог</h2><span id="count">0 товаров</span></div><div id="products" class="products"></div></main>
+<section class="cargo"><div><small>DELIVERY SERVICE</small><h2>Cargo calculator</h2><p>Рассчитайте предварительную стоимость доставки.</p></div><div class="calc"><input id="weight" type="number" min="1" placeholder="Вес в граммах"><select id="method"><option value="air">Авиа · 15 000 сум / 100 г</option><option value="auto">Авто · 12 000 сум / 100 г</option></select><button id="calcBtn" class="primary">Рассчитать</button><strong id="quote">—</strong></div></section>
+<nav class="bottom"><button class="active" data-tab="shop">Магазин</button><button data-tab="cart">Корзина <b id="cartCount">0</b></button><button data-tab="cargo">Cargo</button></nav>
+<div id="modal" class="modal hidden"><div class="sheet"><button id="close" class="close">✕</button><div id="modalBody"></div></div></div>
+<script src="/app.js"></script></body></html>
