@@ -209,6 +209,92 @@ def my_cargo(user=Depends(get_user),db:Session=Depends(get_db)):
     return [{"tracking_code":x.tracking_code,"method":x.method,"weight_grams":x.weight_grams,
              "cost":x.cost,"status":x.status} for x in rows]
 
+
+@app.get("/api/admin/promos")
+def admin_promos(
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    rows = db.query(PromoCode).order_by(
+        PromoCode.id.desc()
+    ).all()
+
+    return [
+        {
+            "id": p.id,
+            "code": p.code,
+            "discount_type": p.discount_type,
+            "discount_value": p.discount_value,
+            "max_uses": p.max_uses,
+            "used_count": p.used_count,
+            "active": p.active,
+            "expires_at": (
+                p.expires_at.isoformat()
+                if p.expires_at else None
+            )
+        }
+        for p in rows
+    ]
+
+
+@app.post("/api/admin/promos")
+def create_promo(
+    payload: PromoCodeCreate,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    code = payload.code.strip().upper()
+
+    if db.query(PromoCode).filter(
+        func.upper(PromoCode.code) == code
+    ).first():
+        raise HTTPException(409, "Такой промокод уже существует")
+
+    if payload.discount_type == "percent" and payload.discount_value > 100:
+        raise HTTPException(400, "Скидка не может превышать 100%")
+
+    promo = PromoCode(
+        code=code,
+        discount_type=payload.discount_type,
+        discount_value=payload.discount_value,
+        max_uses=payload.max_uses,
+        active=payload.active
+    )
+
+    db.add(promo)
+    db.commit()
+    db.refresh(promo)
+
+    return {"ok": True, "id": promo.id, "code": promo.code}
+
+
+@app.patch("/api/admin/promos/{promo_id}")
+def update_promo(
+    promo_id: int,
+    payload: dict,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    promo = db.get(PromoCode, promo_id)
+
+    if not promo:
+        raise HTTPException(404, "Промокод не найден")
+
+    if "active" in payload:
+        if not isinstance(payload["active"], bool):
+            raise HTTPException(400, "Некорректное значение active")
+        promo.active = payload["active"]
+
+    db.commit()
+
+    return {"ok": True}
+
 @app.get("/api/admin/overview")
 def admin_overview(user=Depends(get_user),db:Session=Depends(get_db)):
     require_admin(user)
