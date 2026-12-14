@@ -199,7 +199,39 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px 0}
   <input class="field" id="customerName" placeholder="Ваше имя">
   <input class="field" id="phone" placeholder="Номер телефона">
   <input class="field" id="address" placeholder="Адрес доставки">
-  <div class="total"><span>Итого</span><span id="cartTotal">0 сум</span></div>
+
+<div style="margin-top:15px">
+  <label class="muted">Промокод</label>
+  <div style="display:flex;gap:8px">
+    <input
+      class="field"
+      id="promoCode"
+      placeholder="Введите промокод"
+      style="margin:7px 0;flex:1;min-width:0"
+    >
+    <button
+      class="secondary"
+      onclick="applyPromo()"
+      style="width:auto;margin:7px 0;padding:0 15px"
+    >Применить</button>
+  </div>
+  <p id="promoMessage" class="notice"></p>
+</div>
+
+<div class="total">
+  <span>Сумма товаров</span>
+  <span id="cartSubtotal">0 сум</span>
+</div>
+
+<div class="total" id="discountRow" style="display:none;color:#8fd18f">
+  <span>Скидка</span>
+  <span id="cartDiscount">−0 сум</span>
+</div>
+
+<div class="total">
+  <span>Итого</span>
+  <span id="cartTotal">0 сум</span>
+</div>
   <button class="primary" onclick="submitOrder()">Оформить заказ</button>
   <p class="notice">Оплата и подтверждение заказа согласовываются с администрацией магазина.</p>
  </div>
