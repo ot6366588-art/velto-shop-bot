@@ -587,6 +587,7 @@ async function submitOrder(){
     customer_name: $('customerName').value.trim(),
     phone: $('phone').value.trim(),
     address: $('address').value.trim(),
+    delivery_method: $('deliveryMethod').value,
     promo_code: appliedPromo ? appliedPromo.code : '',
     items: cart.map(x => ({
       product_id: x.product_id,
