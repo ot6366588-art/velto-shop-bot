@@ -508,6 +508,51 @@ function copyPaymentCard(){
     .then(()=>alert('Номер карты скопирован'))
     .catch(()=>alert('Не удалось скопировать номер карты'));
 }
+
+async function uploadReceipt(){
+  if(!currentOrderId){
+    return alert('Сначала оформите заказ');
+  }
+
+  const file = $('paymentReceipt').files[0];
+
+  if(!file){
+    $('receiptMessage').textContent = 'Выберите фотографию чека';
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try{
+    $('receiptMessage').textContent = 'Отправляем чек...';
+
+    const response = await fetch(
+      `/api/orders/${currentOrderId}/payment-proof`,
+      {
+        method: 'POST',
+        headers: {
+          'X-Telegram-Init-Data': tg?.initData || ''
+        },
+        body: formData
+      }
+    );
+
+    const data = await response.json();
+
+    if(!response.ok){
+      throw new Error(data.detail || 'Ошибка отправки чека');
+    }
+
+    $('receiptMessage').textContent = '✓ Чек отправлен. Ожидайте проверки.';
+    $('receiptMessage').style.color = '#8fd18f';
+
+  }catch(e){
+    $('receiptMessage').textContent = e.message;
+    $('receiptMessage').style.color = '#ff5656';
+  }
+}
+
 async function submitOrder(){
  if(!cart.length)return alert('Корзина пуста');
  if(!tg?.initData)return alert('Откройте магазин через Telegram');
