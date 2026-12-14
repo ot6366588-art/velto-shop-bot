@@ -381,6 +381,7 @@ async function payment(){
     });
 
     alert('Реквизиты сохранены');
+    await loadPaymentChecks();
   };
 
   $('#promo_form').onsubmit = async e => {
