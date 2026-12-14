@@ -474,14 +474,23 @@ async function applyPromo(){
 }
 
 async function loadPaymentDetails(){
+  $('paymentBank').textContent = 'Проверяем...';
+  $('paymentCard').textContent = 'Проверяем...';
+  $('paymentHolder').textContent = 'Проверяем...';
+
   try{
-    const details = await request('/api/payment-details');
+    const response = await fetch('/api/payment-details');
+    const details = await response.json();
+
+    console.log('Реквизиты получены:', details);
 
     $('paymentBank').textContent = details.bank || 'Не указан';
     $('paymentCard').textContent = details.card || 'Не указан';
     $('paymentHolder').textContent = details.holder || 'Не указан';
 
   }catch(e){
+    console.error('Ошибка реквизитов:', e);
+
     $('paymentBank').textContent = 'Ошибка загрузки';
     $('paymentCard').textContent = 'Ошибка загрузки';
     $('paymentHolder').textContent = 'Ошибка загрузки';
