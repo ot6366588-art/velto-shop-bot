@@ -216,7 +216,14 @@ async function orders(){
 
 window.setStatus=async(id,status)=>{await api(`/admin/orders/${id}/status`,{method:'PATCH',body:JSON.stringify({status})});alert('Статус обновлён')};
 async function analytics(){let a=await api('/admin/analytics');$('#content').innerHTML=`<div class="panel"><h3>Продажи за последние 30 дней</h3><table><tr><th>Дата</th><th>Заказы</th><th>Сумма заказов</th></tr>${a.map(x=>`<tr><td>${x.date}</td><td>${x.orders}</td><td>${fmt(x.sales)}</td></tr>`).join('')}</table></div>`}
-document.querySelectorAll('aside button').forEach(b=>b.onclick=()=>page(b.dataset.page));$('#refresh').onclick=()=>page(document.querySelector('aside button[style*="rgb"]').dataset.page||'overview');page('overview');
+document.querySelectorAll('aside button').forEach(b=>{
+  b.onclick=()=>page(b.dataset.page);
+});
+
+$('#refresh').onclick=()=>{
+  const active=document.querySelector('aside button[style*="rgb"]');
+  page(active?.dataset.page || 'overview');
+};
 
 async function design(){
  const d=await api('/admin/design');
