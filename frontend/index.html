@@ -205,7 +205,14 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px 0}
     <input class="field" id="customerName" placeholder="Ваше имя">
     <input class="field" id="phone" placeholder="Номер телефона">
     <input class="field" id="address" placeholder="Адрес доставки">
-
+<div style="margin-top:15px">
+  <label class="muted">Способ доставки</label>
+  <select class="field" id="deliveryMethod">
+    <option value="air">Авиа — 14 000 сум / 100 г</option>
+    <option value="auto">Авто — 11 000 сум / 100 г</option>
+  </select>
+  <p class="notice">Стоимость карго рассчитывается после взвешивания.</p>
+</div>
     <div style="margin-top:15px">
       <label class="muted">Промокод</label>
       <div style="display:flex;gap:8px">
