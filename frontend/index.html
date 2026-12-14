@@ -520,20 +520,32 @@ async function submitOrder(){
 
  try{
   const result=await request('/api/orders',{
-   method:'POST',body:JSON.stringify(payload)
+    method:'POST',
+    body:JSON.stringify(payload)
   });
-  alert('Заказ №'+result.id+' успешно оформлен!');
+
+  currentOrderId = result.id;
+
+  $('paymentOrderId').textContent = '#' + result.id;
+  $('paymentAmount').textContent = money(result.total);
+
+  $('paymentPanel').classList.add('show');
+
+  await loadPaymentDetails();
+
   cart=[];
-appliedPromo=null;
-promoDiscount=0;
+  appliedPromo=null;
+  promoDiscount=0;
 
-$('promoCode').value='';
-$('promoMessage').textContent='';
+  $('promoCode').value='';
+  $('promoMessage').textContent='';
 
-saveCart();
-  showPage('profile');
-  loadOrders();
- }catch(e){alert(e.message);}
+  saveCart();
+
+  alert('Заказ №'+result.id+' оформлен. Теперь оплатите заказ и отправьте чек.');
+
+}catch(e){
+  alert(e.message);
 }
 
 async function calculateCargo(){
