@@ -454,7 +454,7 @@ async def upload_payment_proof(
     with open(path, "wb") as f:
         f.write(content)
 
-    order.payment_proof = "/uploads/receipts/" + filename
+    order.payment_proof = filename
     order.payment_status = "Проверяется"
 
     db.commit()
