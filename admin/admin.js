@@ -295,3 +295,127 @@ window.saveDesign=async function(){
   alert(e.message);
  }
 };
+async function payment(){
+  const [details, promos] = await Promise.all([
+    api('/admin/payment-details'),
+    api('/admin/promos')
+  ]);
+
+  $('#content').innerHTML = `
+    <div class="panel">
+      <h3>Реквизиты для оплаты</h3>
+
+      <label>Номер карты</label>
+      <input id="pay_card" value="${details.card || ''}" placeholder="Номер карты">
+
+      <label>Имя получателя</label>
+      <input id="pay_holder" value="${details.holder || ''}" placeholder="Имя и фамилия">
+
+      <label>Банк</label>
+      <input id="pay_bank" value="${details.bank || ''}" placeholder="Название банка">
+
+      <button class="action" id="save_payment">Сохранить реквизиты</button>
+    </div>
+
+    <div class="panel">
+      <h3>Создать промокод</h3>
+
+      <form id="promo_form">
+        <input name="code" placeholder="Например VELTO10" required>
+
+        <select name="discount_type">
+          <option value="percent">Скидка в процентах</option>
+          <option value="fixed">Фиксированная скидка</option>
+        </select>
+
+        <input name="discount_value" type="number" min="1" placeholder="Размер скидки" required>
+
+        <input name="max_uses" type="number" min="0" value="0" placeholder="Лимит использований">
+
+        <button class="action" type="submit">Создать промокод</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h3>Список промокодов</h3>
+
+      <table>
+        <tr>
+          <th>Код</th>
+          <th>Скидка</th>
+          <th>Использовано</th>
+          <th>Статус</th>
+          <th></th>
+        </tr>
+
+        ${promos.map(p => `
+          <tr>
+            <td>${p.code}</td>
+            <td>${p.discount_type === 'percent' ? p.discount_value + '%' : fmt(p.discount_value)}</td>
+            <td>${p.used_count}${p.max_uses ? ' / ' + p.max_uses : ''}</td>
+            <td>${p.active ? 'Активен' : 'Отключён'}</td>
+            <td>
+              <button onclick="togglePromo(${p.id},${!p.active})">
+                ${p.active ? 'Отключить' : 'Включить'}
+              </button>
+            </td>
+          </tr>
+        `).join('')}
+      </table>
+    </div>
+
+    <div class="panel">
+      <h3>Проверка оплат</h3>
+      <p>Список заказов с загруженными чеками появится здесь на следующем шаге.</p>
+    </div>
+  `;
+
+  $('#save_payment').onclick = async () => {
+    await api('/admin/payment-details', {
+      method: 'PUT',
+      body: JSON.stringify({
+        card: $('#pay_card').value,
+        holder: $('#pay_holder').value,
+        bank: $('#pay_bank').value
+      })
+    });
+
+    alert('Реквизиты сохранены');
+  };
+
+  $('#promo_form').onsubmit = async e => {
+    e.preventDefault();
+
+    const data = Object.fromEntries(new FormData(e.target));
+
+    data.discount_value = Number(data.discount_value);
+    data.max_uses = Number(data.max_uses);
+
+    try {
+      await api('/admin/promos', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+
+      alert('Промокод создан');
+      await payment();
+
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+}
+
+window.togglePromo = async (id, active) => {
+  try {
+    await api('/admin/promos/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({active})
+    });
+
+    await payment();
+
+  } catch (error) {
+    alert(error.message);
+  }
+};
