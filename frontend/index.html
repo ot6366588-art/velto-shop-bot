@@ -301,6 +301,7 @@ let cart=JSON.parse(localStorage.getItem('velto_cart')||'[]');
 let category='';
 let appliedPromo = null;
 let promoDiscount = 0;
+let currentOrderId = null;
 
 const money=n=>Number(n||0).toLocaleString('ru-RU')+' сум';
 const $=id=>document.getElementById(id);
