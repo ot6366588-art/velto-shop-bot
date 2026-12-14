@@ -86,6 +86,8 @@ def products(category: str = "", q: str = "", db: Session = Depends(get_db)):
 def categories(db: Session = Depends(get_db)):
     return [x[0] for x in db.query(Product.category).filter(Product.active == True).distinct().all()]
 
+@app.post("/api/promo/validate")
+def validate_promo(
 
 @app.post("/api/orders")
 def create_order(
