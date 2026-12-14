@@ -484,7 +484,13 @@ async function submitOrder(){
   });
   alert('Заказ №'+result.id+' успешно оформлен!');
   cart=[];
-  saveCart();
+appliedPromo=null;
+promoDiscount=0;
+
+$('promoCode').value='';
+$('promoMessage').textContent='';
+
+saveCart();
   showPage('profile');
   loadOrders();
  }catch(e){alert(e.message);}
