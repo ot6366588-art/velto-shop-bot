@@ -405,7 +405,24 @@ function renderCart(){
   <b>${money(x.price*x.quantity)}</b>
  </div>`).join(''):'<div class="empty">🛒<br>Корзина пока пуста</div>';
 
- $('cartTotal').textContent=money(cart.reduce((s,x)=>s+x.price*x.quantity,0));
+ const subtotal = cart.reduce((s,x)=>s+x.price*x.quantity,0);
+
+promoDiscount = 0;
+
+if(appliedPromo){
+  if(appliedPromo.discount_type === 'percent'){
+    promoDiscount = Math.floor(subtotal * appliedPromo.discount_value / 100);
+  }else{
+    promoDiscount = appliedPromo.discount_value;
+  }
+
+  promoDiscount = Math.min(promoDiscount, subtotal);
+}
+
+$('cartSubtotal').textContent = money(subtotal);
+$('cartDiscount').textContent = '−' + money(promoDiscount);
+$('cartTotal').textContent = money(subtotal - promoDiscount);
+$('discountRow').style.display = promoDiscount > 0 ? 'flex' : 'none';
  $('checkout').style.display=cart.length?'block':'none';
 }
 
