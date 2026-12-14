@@ -459,14 +459,36 @@ def admin_orders(user=Depends(get_user), db: Session = Depends(get_db)):
     ]
 
 @app.patch("/api/admin/orders/{order_id}/status")
-def order_status(order_id:int,payload:StatusUpdate,user=Depends(get_user),db:Session=Depends(get_db)):
-    require_admin(user); o=db.get(Order,order_id)
-    if not o: raise HTTPException(404,"Заказ не найден")
-    allowed={"Новый","Подтверждён","Собирается","Отправлен","Доставлен","Отменён","Оплачено","Ожидает оплаты"}
-    if payload.status not in allowed: raise HTTPException(400,"Недопустимый статус")
-    if payload.status=="Оплачено": o.payment_status="Оплачено"
-    else: o.status=payload.status
-    db.commit(); return {"ok":True}
+def order_status(
+    order_id: int,
+    payload: StatusUpdate,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    o = db.get(Order, order_id)
+
+    if not o:
+        raise HTTPException(404, "Заказ не найден")
+
+    allowed = {
+        "Новый",
+        "Подтверждён",
+        "Собирается",
+        "Отправлен",
+        "Доставлен",
+        "Отменён"
+    }
+
+    if payload.status not in allowed:
+        raise HTTPException(400, "Недопустимый статус")
+
+    o.status = payload.status
+
+    db.commit()
+
+    return {"ok": True}
 
 
 @app.patch("/api/admin/orders/{order_id}/payment")
