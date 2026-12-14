@@ -365,9 +365,9 @@ async function payment(){
     </div>
 
     <div class="panel">
-      <h3>Проверка оплат</h3>
-      <p>Список заказов с загруженными чеками появится здесь на следующем шаге.</p>
-    </div>
+  <h3>Проверка оплат</h3>
+  <div id="payment_checks">Загрузка заказов...</div>
+</div>
   `;
 
   $('#save_payment').onclick = async () => {
