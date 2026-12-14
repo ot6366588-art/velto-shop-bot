@@ -37,15 +37,23 @@ function page(p){
     b.style.color=b.dataset.page===p?'#d7ff64':'#ccc';
   });
 
-  $('#heading').textContent={
+    $('#heading').textContent={
     overview:'Обзор',
     products:'Товары',
     orders:'Заказы',
     analytics:'Аналитика',
-    design:'Дизайн магазина'
+    design:'Дизайн магазина',
+    payment:'Оплата и промокоды'
   }[p];
 
-  const pages={overview,products,orders,analytics,design};
+  const pages={
+    overview,
+    products,
+    orders,
+    analytics,
+    design,
+    payment
+  };
 
   if(pages[p]){
     pages[p]().catch(e=>{
