@@ -191,63 +191,74 @@ footer{text-align:center;color:#666;font-size:11px;padding:30px 0}
  </div>
 </section>
 
+
 <section class="page" id="cart">
- <div class="section-title"><h2>Корзина</h2></div>
- <div id="cartItems"></div>
- <div class="panel show" id="checkout">
-  <h3>Оформление заказа</h3>
-  <input class="field" id="customerName" placeholder="Ваше имя">
-  <input class="field" id="phone" placeholder="Номер телефона">
-  <input class="field" id="address" placeholder="Адрес доставки">
-
-<div style="margin-top:15px">
-  <label class="muted">Промокод</label>
-  <div style="display:flex;gap:8px">
-    <input
-      class="field"
-      id="promoCode"
-      placeholder="Введите промокод"
-      style="margin:7px 0;flex:1;min-width:0"
-    >
-    <button
-      class="secondary"
-      onclick="applyPromo()"
-      style="width:auto;margin:7px 0;padding:0 15px"
-    >Применить</button>
+  <div class="section-title">
+    <h2>Корзина</h2>
   </div>
-  <p id="promoMessage" class="notice"></p>
-</div>
 
-<div class="total">
-  <span>Сумма товаров</span>
-  <span id="cartSubtotal">0 сум</span>
-</div>
+  <div id="cartItems"></div>
 
-<div class="total" id="discountRow" style="display:none;color:#8fd18f">
-  <span>Скидка</span>
-  <span id="cartDiscount">−0 сум</span>
-</div>
+  <div class="panel show" id="checkout">
+    <h3>Оформление заказа</h3>
 
-<div class="total">
-  <span>Итого</span>
-  <span id="cartTotal">0 сум</span>
-</div>
-  <button class="primary" onclick="submitOrder()">Оформить заказ</button>
-  <p class="notice">Оплата и подтверждение заказа согласовываются с администрацией магазина.</p>
- </div>
-<p class="muted">Номер карты</p>
-<h3 id="paymentCard">9860 1201 2417 0164</h3>
+    <input class="field" id="customerName" placeholder="Ваше имя">
+    <input class="field" id="phone" placeholder="Номер телефона">
+    <input class="field" id="address" placeholder="Адрес доставки">
 
-<p class="muted">Получатель</p>
-<h3 id="paymentHolder">Toxirov Otabek</h3>
+    <div style="margin-top:15px">
+      <label class="muted">Промокод</label>
+      <div style="display:flex;gap:8px">
+        <input class="field" id="promoCode" placeholder="Введите промокод" style="margin:7px 0;flex:1;min-width:0">
+        <button class="secondary" onclick="applyPromo()" style="width:auto;margin:7px 0;padding:0 15px">Применить</button>
+      </div>
+      <p id="promoMessage" class="notice"></p>
+    </div>
 
-<button class="secondary" onclick="copyPaymentCard()">Копировать номер карты</button>
+    <div class="total">
+      <span>Сумма товаров</span>
+      <span id="cartSubtotal">0 сум</span>
+    </div>
 
-<label class="muted">Загрузите фотографию чека</label>
-<input class="field" type="file" id="paymentReceipt" accept="image/jpeg,image/png,image/webp">
+    <div class="total" id="discountRow" style="display:none;color:#8fd18f">
+      <span>Скидка</span>
+      <span id="cartDiscount">−0 сум</span>
+    </div>
 
-<button class="primary" onclick="uploadReceipt()">Отправить чек</button>
+    <div class="total">
+      <span>Итого к оплате</span>
+      <span id="cartTotal">0 сум</span>
+    </div>
+
+    <div class="panel show" style="margin-top:15px">
+      <h3>Реквизиты для оплаты</h3>
+
+      <p class="muted">Банк</p>
+      <h3 id="paymentBank">Загрузка...</h3>
+
+      <p class="muted">Номер карты</p>
+      <h3 id="paymentCard">Загрузка...</h3>
+
+      <p class="muted">Получатель</p>
+      <h3 id="paymentHolder">Загрузка...</h3>
+
+      <button class="secondary" onclick="copyPaymentCard()">
+        Копировать номер карты
+      </button>
+    </div>
+
+    <div style="margin-top:18px">
+      <label class="muted">Загрузите фотографию чека</label>
+      <input class="field" type="file" id="paymentReceipt" accept="image/jpeg,image/png,image/webp">
+      <p id="receiptMessage" class="notice"></p>
+    </div>
+
+    <button class="primary" onclick="submitOrder()">
+      Оформить заказ
+    </button>
+  </div>
 </section>
+
 
  
 <section class="page" id="cargo">
