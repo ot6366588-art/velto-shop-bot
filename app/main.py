@@ -30,10 +30,38 @@ from app.schemas import (
 from app.security import get_user, require_admin
 from app.config import CARGO_AIR_PER_100G, CARGO_AUTO_PER_100G
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    columns = {
+        column["name"]
+        for column in inspector.get_columns("orders")
+    }
+
+    migrations = {
+        "delivery_method": "VARCHAR(20) NOT NULL DEFAULT 'air'",
+        "delivery_cost": "INTEGER NOT NULL DEFAULT 0",
+        "promo_code": "VARCHAR(80) NOT NULL DEFAULT ''",
+        "discount": "INTEGER NOT NULL DEFAULT 0",
+        "comment": "TEXT NOT NULL DEFAULT ''"
+    }
+
+    with engine.begin() as connection:
+        for name, definition in migrations.items():
+            if name not in columns:
+                connection.execute(
+                    text(
+                        f"ALTER TABLE orders ADD COLUMN {name} {definition}"
+                    )
+                )
+
     yield
+
 
 app = FastAPI(title="Velto.Shop API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
