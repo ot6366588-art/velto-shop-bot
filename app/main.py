@@ -19,8 +19,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.db import Base, engine, get_db
-from app.models import Product, Order, CargoParcel, Setting
-from app.schemas import OrderCreate, ProductCreate, StatusUpdate
+from app.models import Product, Order, CargoParcel, Setting, PromoCode
+from app.schemas import (
+    OrderCreate,
+    ProductCreate,
+    StatusUpdate,
+    PromoCodeCreate,
+    PaymentStatusUpdate
+)
 from app.security import get_user, require_admin
 from app.config import CARGO_AIR_PER_100G, CARGO_AUTO_PER_100G
 
