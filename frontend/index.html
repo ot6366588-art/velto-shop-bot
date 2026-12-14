@@ -467,12 +467,13 @@ async function submitOrder(){
   customer_name:$('customerName').value.trim(),
   phone:$('phone').value.trim(),
   address:$('address').value.trim(),
+  promo_code:appliedPromo ? appliedPromo.code : '',
   items:cart.map(x=>({
-   product_id:x.product_id,
-   quantity:x.quantity,
-   size:x.size||''
+    product_id:x.product_id,
+    quantity:x.quantity,
+    size:x.size||''
   }))
- };
+};
 
  if(!payload.customer_name||!payload.phone||!payload.address)
  return alert('Заполните все поля');
