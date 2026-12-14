@@ -85,22 +85,106 @@ def products(category: str = "", q: str = "", db: Session = Depends(get_db)):
 def categories(db: Session = Depends(get_db)):
     return [x[0] for x in db.query(Product.category).filter(Product.active == True).distinct().all()]
 
+
 @app.post("/api/orders")
-def create_order(payload: OrderCreate, user=Depends(get_user), db: Session=Depends(get_db)):
-    if not payload.items: raise HTTPException(400, "Корзина пуста")
-    lines, total = [], 0
+def create_order(
+    payload: OrderCreate,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    if not payload.items:
+        raise HTTPException(400, "Корзина пуста")
+
+    lines = []
+    subtotal = 0
+
     for item in payload.items:
         p = db.get(Product, item.product_id)
-        if not p or not p.active: raise HTTPException(404, "Товар не найден")
-        if p.stock < item.quantity: raise HTTPException(409, f"Недостаточно остатка: {p.title}")
+
+        if not p or not p.active:
+            raise HTTPException(404, "Товар не найден")
+
+        if p.stock < item.quantity:
+            raise HTTPException(
+                409,
+                f"Недостаточно остатка: {p.title}"
+            )
+
         line_total = p.price * item.quantity
-        total += line_total
-        lines.append({"product_id":p.id,"title":p.title,"price":p.price,"quantity":item.quantity,"size":item.size})
+        subtotal += line_total
+
+        lines.append({
+            "product_id": p.id,
+            "title": p.title,
+            "price": p.price,
+            "quantity": item.quantity,
+            "size": item.size
+        })
+
         p.stock -= item.quantity
-    order = Order(telegram_id=int(user["id"]), customer_name=payload.customer_name,
-        phone=payload.phone, address=payload.address, items_json=json.dumps(lines,ensure_ascii=False), total=total)
-    db.add(order); db.commit(); db.refresh(order)
-    return {"id":order.id,"total":total,"status":order.status}
+
+    discount = 0
+    promo_code = payload.promo_code.strip().upper()
+
+    if promo_code:
+        promo = db.query(PromoCode).filter(
+            func.upper(PromoCode.code) == promo_code
+        ).with_for_update().first()
+
+        if not promo or not promo.active:
+            raise HTTPException(400, "Промокод недействителен")
+
+        if promo.max_uses > 0 and promo.used_count >= promo.max_uses:
+            raise HTTPException(400, "Лимит промокода исчерпан")
+
+        if promo.expires_at and promo.expires_at <= datetime.utcnow():
+            raise HTTPException(400, "Срок действия промокода истёк")
+
+        if promo.discount_type == "percent":
+            if promo.discount_value > 100:
+                raise HTTPException(400, "Некорректная скидка")
+
+            discount = subtotal * promo.discount_value // 100
+
+        elif promo.discount_type == "fixed":
+            discount = min(subtotal, promo.discount_value)
+
+        else:
+            raise HTTPException(400, "Некорректный тип скидки")
+
+        promo.used_count += 1
+
+    total = subtotal - discount
+
+    order = Order(
+        telegram_id=int(user["id"]),
+        customer_name=payload.customer_name,
+        phone=payload.phone,
+        address=payload.address,
+        items_json=json.dumps(lines, ensure_ascii=False),
+        total=total,
+        delivery_method=payload.delivery_method,
+        delivery_cost=0,
+        promo_code=promo_code,
+        discount=discount,
+        comment=payload.comment
+    )
+
+    db.add(order)
+    db.commit()
+    db.refresh(order)
+
+    return {
+        "id": order.id,
+        "subtotal": subtotal,
+        "discount": discount,
+        "total": total,
+        "delivery_method": order.delivery_method,
+        "delivery_cost": 0,
+        "status": order.status,
+        "payment_status": order.payment_status
+    }
+
 
 @app.get("/api/my/orders")
 def my_orders(user=Depends(get_user), db: Session=Depends(get_db)):
