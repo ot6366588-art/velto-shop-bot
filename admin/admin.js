@@ -404,6 +404,7 @@ async function payment(){
       alert(error.message);
     }
   };
+  await loadPaymentChecks();
 }
 
 window.togglePromo = async (id, active) => {
