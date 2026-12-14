@@ -405,6 +405,65 @@ def update_payment_status(
         "payment_status": order.payment_status
     }
 
+
+PAYMENT_UPLOAD_DIR = Path("uploads/receipts")
+PAYMENT_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@app.post("/api/orders/{order_id}/payment-proof")
+async def upload_payment_proof(
+    order_id: int,
+    file: UploadFile = File(...),
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    order = db.get(Order, order_id)
+
+    if not order:
+        raise HTTPException(404, "Заказ не найден")
+
+    if order.telegram_id != int(user["id"]):
+        raise HTTPException(403, "Это не ваш заказ")
+
+    if order.payment_status == "Оплачено":
+        raise HTTPException(400, "Заказ уже оплачен")
+
+    allowed = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp"
+    }
+
+    ext = Path(file.filename or "").suffix.lower()
+
+    if ext not in allowed:
+        raise HTTPException(400, "Загрузите JPG, PNG или WEBP")
+
+    if file.content_type != allowed[ext]:
+        raise HTTPException(400, "Неверный формат файла")
+
+    content = await file.read(8 * 1024 * 1024 + 1)
+
+    if not content or len(content) > 8 * 1024 * 1024:
+        raise HTTPException(400, "Файл пустой или больше 8 МБ")
+
+    filename = uuid.uuid4().hex + ext
+    path = PAYMENT_UPLOAD_DIR / filename
+
+    with open(path, "wb") as f:
+        f.write(content)
+
+    order.payment_proof = "/uploads/receipts/" + filename
+    order.payment_status = "Проверяется"
+
+    db.commit()
+
+    return {
+        "ok": True,
+        "payment_status": order.payment_status
+    }
+
 @app.get("/api/admin/analytics")
 def analytics(user=Depends(get_user),db:Session=Depends(get_db)):
     require_admin(user)
