@@ -426,6 +426,39 @@ $('discountRow').style.display = promoDiscount > 0 ? 'flex' : 'none';
  $('checkout').style.display=cart.length?'block':'none';
 }
 
+async function applyPromo(){
+  const code = $('promoCode').value.trim();
+
+  if(!code){
+    $('promoMessage').textContent = 'Введите промокод';
+    return;
+  }
+
+  try{
+    const result = await request('/api/promo/validate',{
+      method:'POST',
+      body:JSON.stringify({code})
+    });
+
+    appliedPromo = result;
+
+    $('promoMessage').textContent =
+      '✓ Промокод успешно применён';
+
+    $('promoMessage').style.color = '#8fd18f';
+
+    renderCart();
+
+  }catch(e){
+    appliedPromo = null;
+
+    $('promoMessage').textContent = e.message;
+    $('promoMessage').style.color = '#ff5656';
+
+    renderCart();
+  }
+}
+
 async function submitOrder(){
  if(!cart.length)return alert('Корзина пуста');
  if(!tg?.initData)return alert('Откройте магазин через Telegram');
