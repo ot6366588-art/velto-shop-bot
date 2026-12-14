@@ -429,12 +429,34 @@ def delete_product(product_id:int,user=Depends(get_user),db:Session=Depends(get_
     p.active=False; db.commit(); return {"ok":True}
 
 @app.get("/api/admin/orders")
-def admin_orders(user=Depends(get_user),db:Session=Depends(get_db)):
+def admin_orders(user=Depends(get_user), db: Session = Depends(get_db)):
     require_admin(user)
-    rows=db.query(Order).order_by(Order.created_at.desc()).limit(500).all()
-    return [{"id":o.id,"telegram_id":o.telegram_id,"customer_name":o.customer_name,"phone":o.phone,
-             "items":json.loads(o.items_json),"total":o.total,"status":o.status,
-             "payment_status":o.payment_status,"created_at":o.created_at.isoformat()} for o in rows]
+
+    rows = db.query(Order).order_by(
+        Order.created_at.desc()
+    ).limit(500).all()
+
+    return [
+        {
+            "id": o.id,
+            "telegram_id": o.telegram_id,
+            "customer_name": o.customer_name,
+            "phone": o.phone,
+            "address": o.address,
+            "items": json.loads(o.items_json),
+            "total": o.total,
+            "status": o.status,
+            "payment_status": o.payment_status,
+            "has_payment_proof": bool(o.payment_proof),
+            "delivery_method": o.delivery_method,
+            "delivery_cost": o.delivery_cost,
+            "promo_code": o.promo_code,
+            "discount": o.discount,
+            "comment": o.comment,
+            "created_at": o.created_at.isoformat()
+        }
+        for o in rows
+    ]
 
 @app.patch("/api/admin/orders/{order_id}/status")
 def order_status(order_id:int,payload:StatusUpdate,user=Depends(get_user),db:Session=Depends(get_db)):
