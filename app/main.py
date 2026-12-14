@@ -463,7 +463,41 @@ async def upload_payment_proof(
         "ok": True,
         "payment_status": order.payment_status
     }
+@app.get("/api/admin/orders/{order_id}/payment-proof")
+def get_payment_proof(
+    order_id: int,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
 
+    order = db.get(Order, order_id)
+
+    if not order or not order.payment_proof:
+        raise HTTPException(404, "Чек не найден")
+
+    filename = Path(order.payment_proof).name
+    path = PAYMENT_UPLOAD_DIR / filename
+
+    if not path.is_file():
+        raise HTTPException(404, "Файл чека не найден")
+
+    ext = path.suffix.lower()
+    media_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp"
+    }
+
+    if ext not in media_types:
+        raise HTTPException(400, "Недопустимый формат чека")
+
+    return FileResponse(
+        path,
+        media_type=media_types[ext],
+        filename=filename
+    )
 @app.get("/api/admin/analytics")
 def analytics(user=Depends(get_user),db:Session=Depends(get_db)):
     require_admin(user)
