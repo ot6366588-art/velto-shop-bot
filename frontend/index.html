@@ -490,6 +490,32 @@ async function applyPromo(){
   }
 }
 
+async function loadPaymentDetails(){
+  try{
+    const details = await request('/api/payment-details');
+
+    $('paymentBank').textContent = details.bank || 'Не указан';
+    $('paymentCard').textContent = details.card || 'Не указан';
+    $('paymentHolder').textContent = details.holder || 'Не указан';
+
+  }catch(e){
+    $('paymentBank').textContent = 'Ошибка загрузки';
+    $('paymentCard').textContent = 'Ошибка загрузки';
+    $('paymentHolder').textContent = 'Ошибка загрузки';
+  }
+}
+
+function copyPaymentCard(){
+  const card = $('paymentCard').textContent;
+
+  if(!card || card === 'Не указан'){
+    return alert('Номер карты не указан');
+  }
+
+  navigator.clipboard.writeText(card)
+    .then(()=>alert('Номер карты скопирован'))
+    .catch(()=>alert('Не удалось скопировать номер карты'));
+}
 async function submitOrder(){
  if(!cart.length)return alert('Корзина пуста');
  if(!tg?.initData)return alert('Откройте магазин через Telegram');
