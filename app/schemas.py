@@ -51,3 +51,4 @@ class ProductCreate(BaseModel):
     sizes: str = "Стандарт"
     stock: int = Field(default=0, ge=0)
     active: bool = True
+weight: int = Field(default=0, ge=0)
