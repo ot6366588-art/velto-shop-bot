@@ -325,6 +325,77 @@ def update_promo(
 
     return {"ok": True}
 
+
+@app.get("/api/payment-details")
+def payment_details(db: Session = Depends(get_db)):
+    keys = ["payment_card", "payment_holder", "payment_bank"]
+
+    rows = db.query(Setting).filter(
+        Setting.key.in_(keys)
+    ).all()
+
+    result = {x.key: x.value for x in rows}
+
+    return {
+        "card": result.get("payment_card", ""),
+        "holder": result.get("payment_holder", ""),
+        "bank": result.get("payment_bank", "")
+    }
+
+
+@app.get("/api/admin/payment-details")
+def admin_payment_details(
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    keys = ["payment_card", "payment_holder", "payment_bank"]
+
+    rows = db.query(Setting).filter(
+        Setting.key.in_(keys)
+    ).all()
+
+    result = {x.key: x.value for x in rows}
+
+    return {
+        "card": result.get("payment_card", ""),
+        "holder": result.get("payment_holder", ""),
+        "bank": result.get("payment_bank", "")
+    }
+
+
+@app.put("/api/admin/payment-details")
+def save_payment_details(
+    payload: dict,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    allowed = {
+        "card": "payment_card",
+        "holder": "payment_holder",
+        "bank": "payment_bank"
+    }
+
+    for field, key in allowed.items():
+        value = payload.get(field, "")
+
+        if not isinstance(value, str) or len(value) > 200:
+            raise HTTPException(400, "Некорректные реквизиты")
+
+        setting = db.get(Setting, key)
+
+        if setting:
+            setting.value = value.strip()
+        else:
+            db.add(Setting(key=key, value=value.strip()))
+
+    db.commit()
+
+    return {"ok": True}
+
 @app.get("/api/admin/overview")
 def admin_overview(user=Depends(get_user),db:Session=Depends(get_db)):
     require_admin(user)
