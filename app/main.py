@@ -375,6 +375,36 @@ def order_status(order_id:int,payload:StatusUpdate,user=Depends(get_user),db:Ses
     else: o.status=payload.status
     db.commit(); return {"ok":True}
 
+
+@app.patch("/api/admin/orders/{order_id}/payment")
+def update_payment_status(
+    order_id: int,
+    payload: PaymentStatusUpdate,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    order = db.get(Order, order_id)
+
+    if not order:
+        raise HTTPException(404, "Заказ не найден")
+
+    if payload.payment_status == "Оплачено" and not order.payment_proof:
+        raise HTTPException(
+            400,
+            "Сначала проверьте чек оплаты"
+        )
+
+    order.payment_status = payload.payment_status
+
+    db.commit()
+
+    return {
+        "ok": True,
+        "payment_status": order.payment_status
+    }
+
 @app.get("/api/admin/analytics")
 def analytics(user=Depends(get_user),db:Session=Depends(get_db)):
     require_admin(user)
