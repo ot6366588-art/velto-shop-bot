@@ -563,3 +563,4 @@ window.updatePayment = async (id, status) => {
     alert(e.message);
   }
 };
+page('overview');
