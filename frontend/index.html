@@ -564,55 +564,91 @@ async function uploadReceipt(){
   }
 }
 
+
 async function submitOrder(){
- if(!cart.length)return alert('Корзина пуста');
- if(!tg?.initData)return alert('Откройте магазин через Telegram');
+  if(!cart.length) return alert('Корзина пуста');
+  if(!tg?.initData) return alert('Откройте магазин через Telegram');
 
- const payload={
-  customer_name:$('customerName').value.trim(),
-  phone:$('phone').value.trim(),
-  address:$('address').value.trim(),
-  promo_code:appliedPromo ? appliedPromo.code : '',
-  items:cart.map(x=>({
-    product_id:x.product_id,
-    quantity:x.quantity,
-    size:x.size||''
-  }))
-};
+  const file = $('paymentReceipt').files[0];
 
- if(!payload.customer_name||!payload.phone||!payload.address)
- return alert('Заполните все поля');
+  if(!file){
+    $('receiptMessage').textContent = 'Сначала загрузите фотографию чека';
+    return;
+  }
 
- try{
-  const result=await request('/api/orders',{
-    method:'POST',
-    body:JSON.stringify(payload)
-  });
+  const payload = {
+    customer_name: $('customerName').value.trim(),
+    phone: $('phone').value.trim(),
+    address: $('address').value.trim(),
+    promo_code: appliedPromo ? appliedPromo.code : '',
+    items: cart.map(x => ({
+      product_id: x.product_id,
+      quantity: x.quantity,
+      size: x.size || ''
+    }))
+  };
 
-  currentOrderId = result.id;
+  if(!payload.customer_name || !payload.phone || !payload.address){
+    return alert('Заполните все поля');
+  }
 
-  $('paymentOrderId').textContent = '#' + result.id;
-  $('paymentAmount').textContent = money(result.total);
+  try{
+    $('receiptMessage').textContent = 'Оформляем заказ...';
 
-  $('paymentPanel').classList.add('show');
+    if(!currentOrderId){
+      const result = await request('/api/orders',{
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
 
-  await loadPaymentDetails();
+      currentOrderId = result.id;
+    }
 
-  cart=[];
-  appliedPromo=null;
-  promoDiscount=0;
+    const formData = new FormData();
+    formData.append('file', file);
 
-  $('promoCode').value='';
-  $('promoMessage').textContent='';
+    $('receiptMessage').textContent = 'Загружаем чек...';
 
-  saveCart();
+    const response = await fetch(
+      `/api/orders/${currentOrderId}/payment-proof`,
+      {
+        method: 'POST',
+        headers: {
+          'X-Telegram-Init-Data': tg.initData
+        },
+        body: formData
+      }
+    );
 
-  alert('Заказ №'+result.id+' оформлен. Теперь оплатите заказ и отправьте чек.');
+    const data = await response.json();
 
-}catch(e){
-  alert(e.message);
+    if(!response.ok){
+      throw new Error(data.detail || 'Не удалось загрузить чек');
+    }
+
+    $('receiptMessage').textContent = '✓ Заказ оформлен, чек загружен!';
+    $('receiptMessage').style.color = '#8fd18f';
+
+    alert('Заказ №' + currentOrderId + ' оформлен! Чек загружен.');
+
+    currentOrderId = null;
+    cart = [];
+    appliedPromo = null;
+    promoDiscount = 0;
+
+    $('promoCode').value = '';
+    $('promoMessage').textContent = '';
+    $('paymentReceipt').value = '';
+
+    saveCart();
+    loadOrders();
+
+  }catch(e){
+    $('receiptMessage').textContent = e.message;
+    $('receiptMessage').style.color = '#ff5656';
+  }
 }
-}
+
 async function calculateCargo(){
  const weight=Number($('weight').value);
  const method=$('method').value;
