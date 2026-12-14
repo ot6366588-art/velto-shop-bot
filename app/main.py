@@ -406,7 +406,7 @@ def update_payment_status(
     }
 
 
-PAYMENT_UPLOAD_DIR = Path("uploads/receipts")
+PAYMENT_UPLOAD_DIR = Path("private_uploads/receipts")
 PAYMENT_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
