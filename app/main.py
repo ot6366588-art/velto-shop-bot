@@ -86,8 +86,38 @@ def products(category: str = "", q: str = "", db: Session = Depends(get_db)):
 def categories(db: Session = Depends(get_db)):
     return [x[0] for x in db.query(Product.category).filter(Product.active == True).distinct().all()]
 
+
 @app.post("/api/promo/validate")
 def validate_promo(
+    payload: dict,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    code = str(payload.get("code", "")).strip().upper()
+
+    if not code:
+        raise HTTPException(400, "Введите промокод")
+
+    promo = db.query(PromoCode).filter(
+        func.upper(PromoCode.code) == code
+    ).first()
+
+    if not promo or not promo.active:
+        raise HTTPException(400, "Промокод недействителен")
+
+    if promo.max_uses > 0 and promo.used_count >= promo.max_uses:
+        raise HTTPException(400, "Лимит промокода исчерпан")
+
+    if promo.expires_at and promo.expires_at <= datetime.utcnow():
+        raise HTTPException(400, "Срок действия промокода истёк")
+
+    return {
+        "valid": True,
+        "code": promo.code,
+        "discount_type": promo.discount_type,
+        "discount_value": promo.discount_value
+    }
+
 
 @app.post("/api/orders")
 def create_order(
