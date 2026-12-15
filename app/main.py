@@ -92,8 +92,17 @@ app = FastAPI(title="Velto.Shop API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 def product_out(p):
-    return {"id":p.id,"title":p.title,"description":p.description,"category":p.category,
-            "price":p.price,"image_url":p.image_url,"sizes":p.sizes,"stock":p.stock}
+    return {
+        "id": p.id,
+        "title": p.title,
+        "description": p.description,
+        "category": p.category,
+        "price": p.price,
+        "image_url": p.image_url,
+        "sizes": p.sizes,
+        "colors": p.colors,
+        "stock": p.stock
+    }
 
 @app.get("/api/health")
 def health():
