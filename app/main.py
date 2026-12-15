@@ -63,7 +63,7 @@ async def lifespan(app: FastAPI):
         "delivery_payment_proof": "TEXT NOT NULL DEFAULT ''"
     }
 
-    with engine.begin() as connection:
+        with engine.begin() as connection:
         for name, definition in migrations.items():
             if name not in columns:
                 connection.execute(
@@ -71,6 +71,18 @@ async def lifespan(app: FastAPI):
                         f"ALTER TABLE orders ADD COLUMN {name} {definition}"
                     )
                 )
+
+        product_columns = {
+            column["name"]
+            for column in inspector.get_columns("products")
+        }
+
+        if "colors" not in product_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE products ADD COLUMN colors TEXT NOT NULL DEFAULT ''"
+                )
+            )
 
     yield
 
