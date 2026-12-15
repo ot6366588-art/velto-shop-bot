@@ -47,6 +47,7 @@ async def lifespan(app: FastAPI):
     from sqlalchemy import inspect, text
 
     inspector = inspect(engine)
+
     columns = {
         column["name"]
         for column in inspector.get_columns("orders")
@@ -63,7 +64,7 @@ async def lifespan(app: FastAPI):
         "delivery_payment_proof": "TEXT NOT NULL DEFAULT ''"
     }
 
-        with engine.begin() as connection:
+    with engine.begin() as connection:
         for name, definition in migrations.items():
             if name not in columns:
                 connection.execute(
