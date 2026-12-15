@@ -233,6 +233,33 @@ async function orders(){
   `;
 }
 
+async function calculateDelivery(id){
+  const weight = Number($(`#weight-${id}`).value);
+
+  if(!weight || weight < 1){
+    return alert('Введите вес в граммах');
+  }
+
+  try{
+    const result = await api(`/admin/orders/${id}/delivery-weight`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        delivery_weight: weight
+      })
+    });
+
+    alert(
+      'Вес: ' + result.delivery_weight + ' г\n' +
+      'Стоимость доставки: ' + fmt(result.delivery_cost)
+    );
+
+    await orders();
+
+  }catch(e){
+    alert(e.message);
+  }
+}
+
 window.setStatus=async(id,status)=>{await api(`/admin/orders/${id}/status`,{method:'PATCH',body:JSON.stringify({status})});alert('Статус обновлён')};
 async function analytics(){let a=await api('/admin/analytics');$('#content').innerHTML=`<div class="panel"><h3>Продажи за последние 30 дней</h3><table><tr><th>Дата</th><th>Заказы</th><th>Сумма заказов</th></tr>${a.map(x=>`<tr><td>${x.date}</td><td>${x.orders}</td><td>${fmt(x.sales)}</td></tr>`).join('')}</table></div>`}
 document.querySelectorAll('aside button').forEach(b=>{
