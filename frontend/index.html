@@ -517,39 +517,46 @@ function changeQty(id, delta, size = '', color = ''){
 
 function renderCart(){
  $('cartCount').textContent=cart.reduce((s,x)=>s+x.quantity,0);
- $('cartItems').innerHTML=cart.length?cart.map(x=>`
+
+ $('cartItems').innerHTML=cart.length?cart.map((x,i)=>`
  <div class="cart-item">
   <img src="${escapeAttr(x.image_url||'')}" onerror="this.style.display='none'">
+
   <div class="cart-item-info">
    <b>${escapeHTML(x.title)}</b><br>
    <span class="product-price">${money(x.price)}</span>
+
+   ${x.size ? `<div class="muted">Размер: ${escapeHTML(x.size)}</div>` : ''}
+   ${x.color ? `<div class="muted">Цвет: ${escapeHTML(x.color)}</div>` : ''}
+
    <div class="qty">
-    <button onclick="changeQty(${x.product_id},-1)">−</button>
+    <button onclick="changeQty(${x.product_id},-1,${JSON.stringify(x.size||'')},${JSON.stringify(x.color||'')})">−</button>
     ${x.quantity}
-    <button onclick="changeQty(${x.product_id},1)">+</button>
+    <button onclick="changeQty(${x.product_id},1,${JSON.stringify(x.size||'')},${JSON.stringify(x.color||'')})">+</button>
    </div>
   </div>
+
   <b>${money(x.price*x.quantity)}</b>
  </div>`).join(''):'<div class="empty">🛒<br>Корзина пока пуста</div>';
 
- const subtotal = cart.reduce((s,x)=>s+x.price*x.quantity,0);
+ const subtotal=cart.reduce((s,x)=>s+x.price*x.quantity,0);
 
-promoDiscount = 0;
+ promoDiscount=0;
 
-if(appliedPromo){
-  if(appliedPromo.discount_type === 'percent'){
-    promoDiscount = Math.floor(subtotal * appliedPromo.discount_value / 100);
+ if(appliedPromo){
+  if(appliedPromo.discount_type==='percent'){
+   promoDiscount=Math.floor(subtotal*appliedPromo.discount_value/100);
   }else{
-    promoDiscount = appliedPromo.discount_value;
+   promoDiscount=appliedPromo.discount_value;
   }
 
-  promoDiscount = Math.min(promoDiscount, subtotal);
-}
+  promoDiscount=Math.min(promoDiscount,subtotal);
+ }
 
-$('cartSubtotal').textContent = money(subtotal);
-$('cartDiscount').textContent = '−' + money(promoDiscount);
-$('cartTotal').textContent = money(subtotal - promoDiscount);
-$('discountRow').style.display = promoDiscount > 0 ? 'flex' : 'none';
+ $('cartSubtotal').textContent=money(subtotal);
+ $('cartDiscount').textContent='−'+money(promoDiscount);
+ $('cartTotal').textContent=money(subtotal-promoDiscount);
+ $('discountRow').style.display=promoDiscount>0?'flex':'none';
  $('checkout').style.display=cart.length?'block':'none';
 }
 
