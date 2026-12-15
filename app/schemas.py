@@ -53,5 +53,5 @@ class ProductCreate(BaseModel):
     active: bool = True
     
     
-    class DeliveryWeightUpdate(BaseModel):
+class DeliveryWeightUpdate(BaseModel):
     delivery_weight: int = Field(ge=1)
