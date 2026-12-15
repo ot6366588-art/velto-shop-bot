@@ -723,7 +723,42 @@ async function loadOrders(){
   $('myOrders').innerHTML='<div class="empty">'+escapeHTML(e.message)+'</div>';
  }
 }
+async function uploadDeliveryReceipt(id){
+  const input = document.getElementById(`deliveryReceipt-${id}`);
+  const file = input?.files?.[0];
 
+  if(!file){
+    return alert('Выберите чек');
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try{
+    const response = await fetch(
+      `/api/orders/${id}/delivery-payment-proof`,
+      {
+        method: 'POST',
+        headers: {
+          'X-Telegram-Init-Data': tg?.initData || ''
+        },
+        body: formData
+      }
+    );
+
+    const result = await response.json();
+
+    if(!response.ok){
+      throw new Error(result.detail || 'Ошибка загрузки');
+    }
+
+    alert('Чек доставки отправлен на проверку');
+    await loadOrders();
+
+  }catch(e){
+    alert(e.message);
+  }
+}
 
 async function applyStoreDesign(){
   try{
