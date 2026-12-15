@@ -175,7 +175,8 @@ def create_order(
             "title": p.title,
             "price": p.price,
             "quantity": item.quantity,
-            "size": item.size
+            "size": item.size,
+            "color": item.color
         })
 
         p.stock -= item.quantity
