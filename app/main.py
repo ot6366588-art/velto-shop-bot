@@ -851,14 +851,6 @@ async def upload_design(
 
     return {"ok": True, "url": "/uploads/" + filename}
 
-app.mount(
-    "/uploads",
-    StaticFiles(directory="uploads"),
-    name="uploads"
-)
-app.mount("/admin", StaticFiles(directory="admin", html=True), name="admin")
-app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
-
 
 import urllib.request
 import urllib.parse
@@ -875,24 +867,20 @@ async def telegram_webhook(payload: dict):
 
         if chat_id and BOT_TOKEN and WEBAPP_URL:
             keyboard = {
-                "inline_keyboard": [
-                    [
-                        {
-                            "text": "🛍 Открыть магазин",
-                            "web_app": {
-                                "url": WEBAPP_URL
-                            }
-                        }
-                    ]
-                ]
+                "inline_keyboard": [[
+                    {
+                        "text": "🛍 Открыть магазин",
+                        "web_app": {"url": WEBAPP_URL}
+                    }
+                ]]
             }
 
             data = urllib.parse.urlencode({
                 "chat_id": chat_id,
                 "text": (
                     "Добро пожаловать в Velto.Shop! 🛍\n\n"
-                    "Здесь вы можете выбрать товары, "
-                    "узнать стоимость доставки и оформить заказ.\n\n"
+                    "Выбирайте товары, оформляйте заказы "
+                    "и отслеживайте доставку.\n\n"
                     "Нажмите кнопку ниже, чтобы открыть магазин."
                 ),
                 "reply_markup": json.dumps(keyboard)
@@ -906,10 +894,30 @@ async def telegram_webhook(payload: dict):
             try:
                 with urllib.request.urlopen(request, timeout=10) as response:
                     response.read()
-            except Exception:
-                pass
+            except Exception as e:
+                print("Telegram error:", e)
 
     return {"ok": True}
+
+
+app.mount(
+    "/uploads",
+    StaticFiles(directory="uploads"),
+    name="uploads"
+)
+
+app.mount(
+    "/admin",
+    StaticFiles(directory="admin", html=True),
+    name="admin"
+)
+
+app.mount(
+    "/",
+    StaticFiles(directory="frontend", html=True),
+    name="frontend"
+)
+
 
 
 app.mount(
