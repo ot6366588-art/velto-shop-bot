@@ -466,13 +466,34 @@ function saveCart(){
  renderCart();
 }
 
-function addCart(id){
- const p=products.find(x=>x.id===id);
+function addCart(id, size = '', color = '', quantity = 1){
+ const p = products.find(x => x.id === id);
  if(!p)return;
- const item=cart.find(x=>x.product_id===id);
- if(item)item.quantity++;
- else cart.push({product_id:id,title:p.title,price:p.price,image_url:p.image_url,quantity:1,size:''});
+
+ if(quantity < 1 || quantity > 30)return;
+
+ const item = cart.find(x =>
+  x.product_id === id &&
+  x.size === size &&
+  x.color === color
+ );
+
+ if(item){
+  item.quantity += quantity;
+ }else{
+  cart.push({
+   product_id: id,
+   title: p.title,
+   price: p.price,
+   image_url: p.image_url,
+   quantity,
+   size,
+   color
+  });
+ }
+
  saveCart();
+
  if(tg)tg.HapticFeedback?.impactOccurred('light');
 }
 
