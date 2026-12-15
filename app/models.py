@@ -47,7 +47,15 @@ class Order(Base):
     delivery_cost: Mapped[int] = mapped_column(
         Integer, default=0
     )
-
+delivery_weight: Mapped[int] = mapped_column(
+    Integer, default=0
+)
+delivery_payment_status: Mapped[str] = mapped_column(
+    String(40), default="Ожидает расчёта"
+)
+delivery_payment_proof: Mapped[str] = mapped_column(
+    Text, default=""
+)
     # Промокод и скидка
     promo_code: Mapped[str] = mapped_column(
         String(80), default=""
