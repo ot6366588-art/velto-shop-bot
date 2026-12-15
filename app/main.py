@@ -224,10 +224,27 @@ def create_order(
 
 
 @app.get("/api/my/orders")
-def my_orders(user=Depends(get_user), db: Session=Depends(get_db)):
-    rows=db.query(Order).filter(Order.telegram_id==int(user["id"])).order_by(Order.created_at.desc()).all()
-    return [{"id":o.id,"items":json.loads(o.items_json),"total":o.total,"status":o.status,
-             "payment_status":o.payment_status,"created_at":o.created_at.isoformat()} for o in rows]
+def my_orders(user=Depends(get_user), db: Session = Depends(get_db)):
+    rows = db.query(Order).filter(
+        Order.telegram_id == int(user["id"])
+    ).order_by(Order.created_at.desc()).all()
+
+    return [
+        {
+            "id": o.id,
+            "items": json.loads(o.items_json),
+            "total": o.total,
+            "status": o.status,
+            "payment_status": o.payment_status,
+            "delivery_method": o.delivery_method,
+            "delivery_weight": o.delivery_weight,
+            "delivery_cost": o.delivery_cost,
+            "delivery_payment_status": o.delivery_payment_status,
+            "has_delivery_payment_proof": bool(o.delivery_payment_proof),
+            "created_at": o.created_at.isoformat()
+        }
+        for o in rows
+    ]
 
 @app.get("/api/cargo/quote")
 def cargo_quote(weight_grams: int, method: str):
