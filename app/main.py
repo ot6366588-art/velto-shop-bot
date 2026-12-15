@@ -938,34 +938,3 @@ app.mount(
     name="frontend"
 )
 
-
-@app.post("/telegram/webhook")
-async def telegram_webhook(payload: dict):
-    message = payload.get("message", {})
-    chat = message.get("chat", {})
-    text = message.get("text", "")
-
-    if text == "/start" and chat.get("id") and BOT_TOKEN:
-        keyboard = {
-            "inline_keyboard": [[
-                {
-                    "text": "🛍 Открыть магазин",
-                    "web_app": {"url": WEBAPP_URL}
-                }
-            ]]
-        }
-
-        data = urllib.parse.urlencode({
-            "chat_id": chat["id"],
-            "text": "Добро пожаловать в Velto.Shop! 🛍\n\nЗдесь вы можете выбрать товары и оформить заказ.",
-            "reply_markup": json.dumps(keyboard)
-        }).encode()
-
-        request = urllib.request.Request(
-            f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-            data=data
-        )
-
-        urllib.request.urlopen(request, timeout=10)
-
-    return {"ok": True}
