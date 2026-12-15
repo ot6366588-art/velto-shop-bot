@@ -527,7 +527,45 @@ def update_payment_status(
         "payment_status": order.payment_status
     }
 
+@app.patch("/api/admin/orders/{order_id}/delivery-weight")
+def update_delivery_weight(
+    order_id: int,
+    payload: DeliveryWeightUpdate,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
 
+    order = db.get(Order, order_id)
+
+    if not order:
+        raise HTTPException(404, "Заказ не найден")
+
+    rates = {
+        "air": 14000,
+        "auto": 11000
+    }
+
+    rate = rates.get(order.delivery_method)
+
+    if not rate:
+        raise HTTPException(400, "Неизвестный способ доставки")
+
+    weight = payload.delivery_weight
+    units = (weight + 99) // 100
+
+    order.delivery_weight = weight
+    order.delivery_cost = units * rate
+    order.delivery_payment_status = "Ожидает оплаты"
+
+    db.commit()
+
+    return {
+        "ok": True,
+        "delivery_weight": order.delivery_weight,
+        "delivery_cost": order.delivery_cost,
+        "delivery_payment_status": order.delivery_payment_status
+    }
 PAYMENT_UPLOAD_DIR = Path("private_uploads/receipts")
 PAYMENT_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
