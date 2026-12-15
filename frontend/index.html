@@ -435,24 +435,99 @@ function openProduct(id){
 
  selectedProduct = p;
 
+ const sizes = String(p.sizes || '')
+  .split(',')
+  .map(x => x.trim())
+  .filter(Boolean);
+
+ const colors = String(p.colors || '')
+  .split(',')
+  .map(x => x.trim())
+  .filter(Boolean);
+
+ const stock = Number(p.stock) || 0;
+ const maxQty = Math.min(stock, 30);
+
  $('productDetailContent').innerHTML = `
   <div class="product-detail">
+
    <img src="${escapeAttr(p.image_url || '')}"
         style="width:100%;border-radius:16px;object-fit:cover"
         onerror="this.style.display='none'">
 
    <h2>${escapeHTML(p.title)}</h2>
+
    <p class="muted">${escapeHTML(p.category || '')}</p>
+
    <h2 class="product-price">${money(p.price)}</h2>
+
    <p>${escapeHTML(p.description || 'Описание пока не добавлено.')}</p>
 
-   <button class="primary" onclick="addCart(${p.id})">
+   ${sizes.length ? `
+    <label>Размер</label>
+    <select id="detailSize">
+     ${sizes.map(s => `
+      <option value="${escapeAttr(s)}">${escapeHTML(s)}</option>
+     `).join('')}
+    </select>
+   ` : ''}
+
+   ${colors.length ? `
+    <label>Цвет</label>
+    <select id="detailColor">
+     ${colors.map(c => `
+      <option value="${escapeAttr(c)}">${escapeHTML(c)}</option>
+     `).join('')}
+    </select>
+   ` : ''}
+
+   <label>Количество</label>
+   <input id="detailQuantity"
+          type="number"
+          min="1"
+          max="${maxQty || 1}"
+          value="1"
+          ${stock < 1 ? 'disabled' : ''}>
+
+   <p class="muted">Остаток: ${stock} шт.</p>
+
+   ${stock < 1 ? '<p class="muted">Товар закончился</p>' : ''}
+
+   <button class="primary"
+           onclick="addSelectedProduct()"
+           ${stock < 1 ? 'disabled' : ''}>
     Добавить в корзину
    </button>
+
   </div>
  `;
 
  showPage('productDetail');
+}
+
+
+function addSelectedProduct(){
+ if(!selectedProduct)return;
+
+ const size = $('detailSize')?.value || '';
+ const color = $('detailColor')?.value || '';
+ const quantity = Number($('detailQuantity')?.value || 1);
+
+ const stock = Number(selectedProduct.stock) || 0;
+
+ if(!Number.isInteger(quantity) || quantity < 1 || quantity > 30){
+  alert('Выберите количество от 1 до 30');
+  return;
+ }
+
+ if(quantity > stock){
+  alert('Недостаточно товара на складе');
+  return;
+ }
+
+ addCart(selectedProduct.id, size, color, quantity);
+
+ showPage('cart');
 }
 
 function escapeHTML(s){
