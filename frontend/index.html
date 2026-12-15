@@ -717,7 +717,7 @@ async function loadOrders(){
     <div class="status">${escapeHTML(o.status)}</div>
     <div class="muted">${escapeHTML(o.created_at||'')}</div>
 
-    <div class="panel" style="margin-top:15px">
+    <div class="panel show" style="margin-top:15px">
      <b>Доставка</b>
 
      <p>Способ: ${o.delivery_method==='air'?'Авиа':'Авто'}</p>
