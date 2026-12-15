@@ -863,7 +863,10 @@ async def telegram_webhook(payload: dict):
     message = payload.get("message", {})
     chat = message.get("chat", {})
     message_text = message.get("text", "")
-
+print("WEBHOOK UPDATE:", payload)
+print("START TEXT:", repr(message_text))
+print("BOT_TOKEN SET:", bool(BOT_TOKEN))
+print("WEBAPP_URL SET:", bool(WEBAPP_URL))
     if message_text and message_text.startswith("/start"):
         chat_id = chat.get("id")
 
