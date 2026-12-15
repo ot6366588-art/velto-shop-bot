@@ -586,6 +586,8 @@ def update_delivery_weight(
 PAYMENT_UPLOAD_DIR = Path("private_uploads/receipts")
 PAYMENT_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+DELIVERY_UPLOAD_DIR = Path("private_uploads/delivery_receipts")
+DELIVERY_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 @app.post("/api/orders/{order_id}/payment-proof")
 async def upload_payment_proof(
