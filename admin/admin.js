@@ -195,7 +195,26 @@ async function orders(){
         </tr>
         ${a.map(o => `
           <tr>
-            <td>#${o.id}</td>
+            <td>
+              #${o.id}
+              <br><small>${o.delivery_method === 'air' ? 'Авиа' : 'Авто'}</small>
+              <br><small>Вес: ${o.delivery_weight || 0} г</small>
+              <br><small>Карго: ${fmt(o.delivery_cost || 0)}</small>
+              <br><small>${o.delivery_payment_status || 'Ожидает расчёта'}</small>
+
+              <input
+                class="field"
+                type="number"
+                min="1"
+                placeholder="Вес в граммах"
+                id="weight-${o.id}"
+              >
+
+              <button onclick="calculateDelivery(${o.id})">
+                Рассчитать
+              </button>
+            </td>
+
             <td>${o.customer_name}<br><small>${o.telegram_id}</small></td>
             <td>${o.phone}</td>
             <td>${fmt(o.total)}</td>
