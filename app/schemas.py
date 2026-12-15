@@ -7,6 +7,7 @@ class OrderItem(BaseModel):
     product_id: int
     quantity: int = Field(ge=1, le=30)
     size: str = ""
+    color: str = ""
 
 
 class OrderCreate(BaseModel):
