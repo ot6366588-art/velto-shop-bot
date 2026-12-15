@@ -422,7 +422,7 @@ function renderProducts(){
    <div class="muted">${escapeHTML(p.category||'')}</div>
    <div class="product-bottom">
     <span class="product-price">${money(p.price)}</span>
-    <button class="add" onclick="addCart(${p.id})">+</button>
+    <button class="add" onclick="openProduct(${p.id})">Подробнее</button>
    </div>
   </div>
  </article>`).join(''):'<div class="empty">Товары не найдены</div>';
