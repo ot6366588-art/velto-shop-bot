@@ -859,8 +859,76 @@ app.mount(
 app.mount("/admin", StaticFiles(directory="admin", html=True), name="admin")
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
 
+
 import urllib.request
 import urllib.parse
+
+
+@app.post("/telegram/webhook")
+async def telegram_webhook(payload: dict):
+    message = payload.get("message", {})
+    chat = message.get("chat", {})
+    message_text = message.get("text", "")
+
+    if message_text and message_text.startswith("/start"):
+        chat_id = chat.get("id")
+
+        if chat_id and BOT_TOKEN and WEBAPP_URL:
+            keyboard = {
+                "inline_keyboard": [
+                    [
+                        {
+                            "text": "🛍 Открыть магазин",
+                            "web_app": {
+                                "url": WEBAPP_URL
+                            }
+                        }
+                    ]
+                ]
+            }
+
+            data = urllib.parse.urlencode({
+                "chat_id": chat_id,
+                "text": (
+                    "Добро пожаловать в Velto.Shop! 🛍\n\n"
+                    "Здесь вы можете выбрать товары, "
+                    "узнать стоимость доставки и оформить заказ.\n\n"
+                    "Нажмите кнопку ниже, чтобы открыть магазин."
+                ),
+                "reply_markup": json.dumps(keyboard)
+            }).encode("utf-8")
+
+            request = urllib.request.Request(
+                f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                data=data
+            )
+
+            try:
+                with urllib.request.urlopen(request, timeout=10) as response:
+                    response.read()
+            except Exception:
+                pass
+
+    return {"ok": True}
+
+
+app.mount(
+    "/uploads",
+    StaticFiles(directory="uploads"),
+    name="uploads"
+)
+
+app.mount(
+    "/admin",
+    StaticFiles(directory="admin", html=True),
+    name="admin"
+)
+
+app.mount(
+    "/",
+    StaticFiles(directory="frontend", html=True),
+    name="frontend"
+)
 
 
 @app.post("/telegram/webhook")
