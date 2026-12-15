@@ -709,7 +709,8 @@ async function loadOrders(){
 
  try{
   const rows=await request('/api/my/orders');
-
+  const payment = await request('/api/payment-details');
+  
   $('myOrders').innerHTML=rows.length?rows.map(o=>`
    <div class="order">
     <b>Заказ №${o.id}</b>
