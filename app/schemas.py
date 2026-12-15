@@ -51,3 +51,7 @@ class ProductCreate(BaseModel):
     sizes: str = "Стандарт"
     stock: int = Field(default=0, ge=0)
     active: bool = True
+    
+    
+    class DeliveryWeightUpdate(BaseModel):
+    delivery_weight: int = Field(ge=1)
