@@ -314,6 +314,33 @@ const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();}
 
 const API='';
+function showPage(page, button){
+  document.querySelectorAll('.page').forEach(section=>{
+    section.classList.remove('active');
+  });
+
+  const target = document.getElementById(page);
+
+  if(!target) return;
+
+  target.classList.add('active');
+
+  document.querySelectorAll('nav button').forEach(btn=>{
+    btn.classList.remove('active');
+  });
+
+  if(button){
+    button.classList.add('active');
+  }
+
+  if(page === 'profile'){
+    loadOrders();
+  }
+
+  if(page === 'cart'){
+    renderCart();
+  }
+}
 let products=[];
 let cart=JSON.parse(localStorage.getItem('velto_cart')||'[]');
 let category='';
