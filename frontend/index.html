@@ -719,31 +719,47 @@ async function loadOrders(){
     <div class="muted">${escapeHTML(o.created_at||'')}</div>
 
     <div class="panel show" style="margin-top:15px">
-     <b>Доставка</b>
+  <h3>Доставка</h3>
 
-     <p>Способ: ${o.delivery_method==='air'?'Авиа':'Авто'}</p>
-     <p>Вес: ${o.delivery_weight||0} г</p>
-     <p>Стоимость: ${money(o.delivery_cost||0)}</p>
+  <p>Способ доставки:
+    ${o.delivery_method==='air'?'Авиа':'Авто'}
+  </p>
 
-     <div class="status">
-      ${escapeHTML(o.delivery_payment_status||'Ожидает расчёта')}
-     </div>
+  <p>Вес товара: ${o.delivery_weight || 0} г</p>
 
-     ${o.delivery_cost>0?`
-      <p class="notice">
-       Оплатите стоимость доставки и загрузите чек.
-       Пока вы не оплатите сумму за доставку, товар к вам не придёт.
-      </p>
+  <p>Стоимость доставки:
+    ${money(o.delivery_cost || 0)}
+  </p>
 
-      <input type="file"
-       id="deliveryReceipt-${o.id}"
-       accept="image/jpeg,image/png,image/webp">
+  <div class="status">
+    ${escapeHTML(o.delivery_payment_status || 'Ожидает расчёта')}
+  </div>
 
-      <button onclick="uploadDeliveryReceipt(${o.id})">
-       Загрузить чек доставки
-      </button>
-     `:''}
-    </div>
+  ${o.delivery_cost > 0 ? `
+    <hr>
+
+    <h3>Реквизиты для оплаты</h3>
+
+    <p>Банк: ${escapeHTML(payment.bank || 'Не указан')}</p>
+
+    <p>Карта: ${escapeHTML(payment.card || 'Не указана')}</p>
+
+    <p>Получатель: ${escapeHTML(payment.holder || 'Не указан')}</p>
+
+    <p class="notice">
+      Пока вы не оплатите сумму за доставку, товар к вам не придёт.
+      После оплаты загрузите чек для проверки.
+    </p>
+
+    <input type="file"
+      id="deliveryReceipt-${o.id}"
+      accept="image/jpeg,image/png,image/webp">
+
+    <button onclick="uploadDeliveryReceipt(${o.id})">
+      Загрузить чек доставки
+    </button>
+  ` : ''}
+</div>
    </div>
   `).join(''):'<div class="empty">У вас пока нет заказов</div>';
 
