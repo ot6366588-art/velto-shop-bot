@@ -87,8 +87,23 @@ async function products(){
 
         <p id="product_upload_status">Фото ещё не выбрано</p>
 
-        <input name="sizes" placeholder="Размеры" value="Стандарт">
-        <input name="stock" type="number" placeholder="Остаток" value="0">
+        <textarea name="description" placeholder="Описание товара"></textarea>
+
+<label>Доступные размеры</label>
+<input name="sizes"
+       placeholder="Например: S, M, L, XL, XXL"
+       value="Стандарт">
+
+<label>Доступные цвета</label>
+<input name="colors"
+       placeholder="Например: Чёрный, Белый, Красный">
+
+<label>Количество на складе</label>
+<input name="stock"
+       type="number"
+       min="0"
+       placeholder="Остаток"
+       value="0">
 
         <button class="action" type="submit">Создать товар</button>
       </form>
