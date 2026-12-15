@@ -30,7 +30,12 @@ from app.schemas import (
     DeliveryWeightUpdate
 )
 from app.security import get_user, require_admin
-from app.config import CARGO_AIR_PER_100G, CARGO_AUTO_PER_100G
+from app.config import (
+    CARGO_AIR_PER_100G,
+    CARGO_AUTO_PER_100G,
+    BOT_TOKEN,
+    WEBAPP_URL
+)
 
 
 @asynccontextmanager
