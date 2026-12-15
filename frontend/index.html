@@ -679,39 +679,49 @@ async function loadOrders(){
   $('myOrders').innerHTML='<div class="empty">Войдите через Telegram</div>';
   return;
  }
+
  try{
   const rows=await request('/api/my/orders');
+
   $('myOrders').innerHTML=rows.length?rows.map(o=>`
    <div class="order">
     <b>Заказ №${o.id}</b>
     <p>${money(o.total)}</p>
     <div class="status">${escapeHTML(o.status)}</div>
     <div class="muted">${escapeHTML(o.created_at||'')}</div>
-   </div>`).join(''):'<div class="empty">У вас пока нет заказов</div>';
+
+    <div class="panel" style="margin-top:15px">
+     <b>Доставка</b>
+
+     <p>Способ: ${o.delivery_method==='air'?'Авиа':'Авто'}</p>
+     <p>Вес: ${o.delivery_weight||0} г</p>
+     <p>Стоимость: ${money(o.delivery_cost||0)}</p>
+
+     <div class="status">
+      ${escapeHTML(o.delivery_payment_status||'Ожидает расчёта')}
+     </div>
+
+     ${o.delivery_cost>0?`
+      <p class="notice">
+       Оплатите стоимость доставки и загрузите чек.
+       Пока вы не оплатите сумму за доставку, товар к вам не придёт.
+      </p>
+
+      <input type="file"
+       id="deliveryReceipt-${o.id}"
+       accept="image/jpeg,image/png,image/webp">
+
+      <button onclick="uploadDeliveryReceipt(${o.id})">
+       Загрузить чек доставки
+      </button>
+     `:''}
+    </div>
+   </div>
+  `).join(''):'<div class="empty">У вас пока нет заказов</div>';
+
  }catch(e){
   $('myOrders').innerHTML='<div class="empty">'+escapeHTML(e.message)+'</div>';
  }
-}
-
-function showPage(name,button){
- document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
- $(name).classList.add('active');
- document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
- if(button)button.classList.add('active');
- else document.querySelectorAll('nav button').forEach((x,i)=>{
-  if(['home','cargo','cart','profile'][i]===name)x.classList.add('active');
- });
- window.scrollTo(0,0);
- if(name==='profile')loadOrders();
- if(name==='cart')renderCart();
-}
-
-if(tg?.initDataUnsafe?.user){
- const u=tg.initDataUnsafe.user;
- $('userName').textContent=[u.first_name,u.last_name].filter(Boolean).join(' ')||'Покупатель';
- $('userId').textContent='ID: '+u.id;
-}else{
- $('userName').textContent='Гость';
 }
 
 
