@@ -50,6 +50,7 @@ class ProductCreate(BaseModel):
     price: int = Field(ge=0)
     image_url: str = ""
     sizes: str = "Стандарт"
+    colors: str = ""
     stock: int = Field(default=0, ge=0)
     active: bool = True
     
