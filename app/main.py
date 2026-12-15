@@ -49,7 +49,10 @@ async def lifespan(app: FastAPI):
         "delivery_cost": "INTEGER NOT NULL DEFAULT 0",
         "promo_code": "VARCHAR(80) NOT NULL DEFAULT ''",
         "discount": "INTEGER NOT NULL DEFAULT 0",
-        "comment": "TEXT NOT NULL DEFAULT ''"
+        "comment": "TEXT NOT NULL DEFAULT ''",
+"delivery_weight": "INTEGER NOT NULL DEFAULT 0",
+"delivery_payment_status": "VARCHAR(40) NOT NULL DEFAULT 'Ожидает расчёта'",
+"delivery_payment_proof": "TEXT NOT NULL DEFAULT ''"
     }
 
     with engine.begin() as connection:
