@@ -918,23 +918,3 @@ app.mount(
     name="frontend"
 )
 
-
-
-app.mount(
-    "/uploads",
-    StaticFiles(directory="uploads"),
-    name="uploads"
-)
-
-app.mount(
-    "/admin",
-    StaticFiles(directory="admin", html=True),
-    name="admin"
-)
-
-app.mount(
-    "/",
-    StaticFiles(directory="frontend", html=True),
-    name="frontend"
-)
-
