@@ -427,6 +427,33 @@ function renderProducts(){
   </div>
  </article>`).join(''):'<div class="empty">Товары не найдены</div>';
 }
+let selectedProduct = null;
+
+function openProduct(id){
+ const p = products.find(x => x.id === id);
+ if(!p)return;
+
+ selectedProduct = p;
+
+ $('productDetailContent').innerHTML = `
+  <div class="product-detail">
+   <img src="${escapeAttr(p.image_url || '')}"
+        style="width:100%;border-radius:16px;object-fit:cover"
+        onerror="this.style.display='none'">
+
+   <h2>${escapeHTML(p.title)}</h2>
+   <p class="muted">${escapeHTML(p.category || '')}</p>
+   <h2 class="product-price">${money(p.price)}</h2>
+   <p>${escapeHTML(p.description || 'Описание пока не добавлено.')}</p>
+
+   <button class="primary" onclick="addCart(${p.id})">
+    Добавить в корзину
+   </button>
+  </div>
+ `;
+
+ showPage('productDetail');
+}
 
 function escapeHTML(s){
  return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
