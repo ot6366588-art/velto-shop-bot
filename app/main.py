@@ -572,8 +572,13 @@ def update_product(
     return product_out(p)
 
 
+
 @app.delete("/api/admin/products/{product_id}")
-def delete_product(product_id: int, user=Depends(get_user), db: Session = Depends(get_db)):
+def delete_product(
+    product_id: int,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
     require_admin(user)
 
     p = db.get(Product, product_id)
@@ -581,10 +586,11 @@ def delete_product(product_id: int, user=Depends(get_user), db: Session = Depend
     if not p:
         raise HTTPException(404, "Товар не найден")
 
-    p.active = False
+    db.delete(p)
     db.commit()
 
     return {"ok": True}
+
 
 @app.get("/api/admin/orders")
 def admin_orders(user=Depends(get_user), db: Session = Depends(get_db)):
