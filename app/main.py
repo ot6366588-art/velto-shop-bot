@@ -556,8 +556,8 @@ def update_product(
 
     if images is not None:
         data["image_urls"] = json.dumps(
-            images,
-            ensure_ascii=False
+        images,
+        ensure_ascii=False
         )
 
     if images:
