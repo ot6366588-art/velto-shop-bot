@@ -325,6 +325,8 @@ if(tg){tg.ready();tg.expand();}
 
 const API='';
 function showPage(page, button){
+  alert('Нажата страница: ' + page);
+  
   document.querySelectorAll('.page').forEach(section=>{
     section.classList.remove('active');
   });
