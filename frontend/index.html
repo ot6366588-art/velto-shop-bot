@@ -37,20 +37,35 @@ header{
  color:white;border-radius:12px;padding:10px 13px;
 }
 main{padding:18px;max-width:700px;margin:auto}
-.hero{
- position:relative;
- overflow:hidden;
- aspect-ratio:16 / 9;
- min-height:180px;
- max-height:320px;
- background:linear-gradient(130deg,#30291e,#171717 65%);
- border:1px solid #49402f;
- border-radius:20px;
- padding:27px 21px;
- margin-bottom:24px;
- display:flex;
- flex-direction:column;
- justify-content:center;
+..hero{
+  position:relative;
+  overflow:hidden;
+  width:100%;
+  aspect-ratio:16 / 9;
+  min-height:180px;
+  max-height:320px;
+  padding:0 !important;
+  margin-bottom:24px;
+  display:block !important;
+  background:#101010;
+  border:1px solid #49402f;
+  border-radius:20px;
+}
+
+#home .hero #storeVideo{
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:none !important;
+  object-fit:cover !important;
+  display:block !important;
+}
+
+#home .hero small,
+#home .hero h1,
+#home .hero p{
+  display:none !important;
 }
 .hero small{color:var(--accent);letter-spacing:3px}
 .hero h1{font-size:30px;line-height:1.15;margin:12px 0}
