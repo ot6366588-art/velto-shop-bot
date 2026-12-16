@@ -1278,6 +1278,56 @@ function renderCart(){
 }
 
 
+async function applyPromo(){
+  const code = $('promoCode').value.trim();
+  const message = $('promoMessage');
+
+  if(!code){
+    message.textContent = 'Введите промокод';
+    return;
+  }
+
+  try{
+    message.textContent = 'Проверяем промокод...';
+
+    const promo = await request('/api/promo/validate',{
+      method:'POST',
+      body:JSON.stringify({code})
+    });
+
+    if(!promo.valid){
+      throw new Error('Промокод недействителен');
+    }
+
+    let subtotal = cart.reduce((sum,item)=>{
+      return sum + Number(item.price) * Number(item.quantity);
+    },0);
+
+    promoDiscount = promo.discount_type === 'percent'
+      ? Math.floor(subtotal * promo.discount_value / 100)
+      : Math.min(subtotal, promo.discount_value);
+
+    appliedPromo = promo;
+
+    message.textContent =
+      '✓ Промокод применён! Скидка: ' + money(promoDiscount);
+
+    message.style.color = '#8fd18f';
+
+    renderCart();
+
+  }catch(e){
+    appliedPromo = null;
+    promoDiscount = 0;
+
+    message.textContent = e.message;
+    message.style.color = '#ff5656';
+
+    renderCart();
+  }
+}
+
+
 function changeCartQuantity(index,change){
  if(!cart[index]) return;
 
