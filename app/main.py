@@ -538,38 +538,38 @@ def update_product(
 ):
     require_admin(user)
 
-    p = db.get(Product, product_id)
+p = db.get(Product, product_id)
 
-    if not p:
-        raise HTTPException(404, "Товар не найден")
+if not p:
+    raise HTTPException(404, "Товар не найден")
 
-    data = payload.model_dump()
+data = payload.model_dump()
 
-    images = data.pop("image_urls", None)
-    color_images = data.pop("color_images", None)
+images = data.pop("image_urls", None)
+color_images = data.pop("color_images", None)
 
-    if color_images is not None:
+if color_images is not None:
     data["color_images"] = json.dumps(
         color_images,
         ensure_ascii=False
-        )
+    )
 
-    if images is not None:
-        data["image_urls"] = json.dumps(
+if images is not None:
+    data["image_urls"] = json.dumps(
         images,
         ensure_ascii=False
-        )
+    )
 
     if images:
         data["image_url"] = images[0]
 
-    for key, value in data.items():
-        setattr(p, key, value)
+for key, value in data.items():
+    setattr(p, key, value)
 
-    db.commit()
-    db.refresh(p)
+db.commit()
+db.refresh(p)
 
-    return product_out(p)
+return product_out(p)
 
 @app.delete("/api/admin/products/{product_id}")
 def delete_product(product_id:int,user=Depends(get_user),db:Session=Depends(get_db)):
