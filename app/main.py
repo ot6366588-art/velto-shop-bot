@@ -169,21 +169,34 @@ def validate_promo(
         func.upper(PromoCode.code) == code
     ).first()
 
-    if not promo or not promo.active:
-        raise HTTPException(400, "Промокод недействителен")
+    if promo is None:
+        raise HTTPException(400, "Такого промокода нет")
 
-    if promo.max_uses > 0 and promo.used_count >= promo.max_uses:
-        raise HTTPException(400, "Лимит промокода исчерпан")
+    if not promo.active:
+        raise HTTPException(400, "Промокод отключён")
 
-    if promo.expires_at and promo.expires_at <= datetime.utcnow():
-        raise HTTPException(400, "Срок действия промокода истёк")
+    if promo.max_uses and promo.max_uses > 0:
+        if promo.used_count >= promo.max_uses:
+            raise HTTPException(400, "Лимит промокода исчерпан")
+
+    if promo.expires_at:
+        now = datetime.now()
+
+        if promo.expires_at.tzinfo:
+            now = datetime.now(promo.expires_at.tzinfo)
+
+        if promo.expires_at <= now:
+            raise HTTPException(
+                400, "Срок действия промокода истёк"
+            )
 
     return {
         "valid": True,
         "code": promo.code,
         "discount_type": promo.discount_type,
-        "discount_value": promo.discount_value
+        "discount_value": float(promo.discount_value)
     }
+
 
 
 @app.post("/api/orders")
