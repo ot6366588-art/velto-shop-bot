@@ -660,51 +660,37 @@ function headers(){
  };
 }
 
-async function request(url,options={}){
- const response=await fetch(API+url,{
-  ...options,
-  headers:{...headers(),...(options.headers||{})}
- });
- if(!response.ok){
-  let msg='Ошибка сервера: '+response.status;
-  try{const data=await response.json();msg=data.detail||msg;}catch(e){}
-  throw new Error(msg);
- }
- return response.json();
+
+async function request(url, options = {}) {
+  const response = await fetch(API + url, {
+    ...options,
+    headers: {
+      ...headers(),
+      ...(options.headers || {})
+    }
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch(e) {
+    data = null;
+  }
+
+  if(!response.ok){
+    const msg =
+      data?.detail ||
+      data?.message ||
+      data?.error ||
+      'Ошибка сервера: ' + response.status;
+
+    throw new Error(msg);
+  }
+
+  return data;
 }
 
-async function loadProducts(){
- const el = $('products');
-
- el.innerHTML = '<div class="empty">Проверка соединения...</div>';
-
- console.log('ШАГ 1: loadProducts запущена');
-
- try {
-  console.log('ШАГ 2: отправляем запрос');
-
-  const data = await Promise.race([
-   request('/api/products'),
-   new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('Тайм-аут запроса: 10 секунд')), 10000)
-   )
-  ]);
-
-  console.log('ШАГ 3: ответ сервера', data);
-
-  products = data;
-  renderCategories();
-  renderProducts();
-
- } catch(e) {
-  console.error('ОШИБКА:', e);
-
-  el.innerHTML =
-   '<div class="empty">Ошибка: ' +
-   escapeHTML(e.message) +
-   '</div>';
- }
-}
 
 function renderCategories(){
  const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
