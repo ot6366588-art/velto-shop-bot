@@ -767,4 +767,58 @@ window.updatePayment = async (id, status) => {
     alert(e.message);
   }
 };
+
+window.viewDeliveryPaymentProof = async id => {
+  try {
+    const response = await fetch(
+      '/api/admin/orders/' + id + '/delivery-payment-proof',
+      { headers: H }
+    );
+
+    if (!response.ok) {
+      throw Error('Не удалось открыть чек карго');
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+
+    const area = $('#delivery_proof_' + id);
+    area.innerHTML = '';
+
+    const img = document.createElement('img');
+    img.src = url;
+    img.style.maxWidth = '100%';
+    img.style.maxHeight = '400px';
+    img.style.marginTop = '12px';
+
+    area.appendChild(img);
+
+  } catch (e) {
+    alert(e.message);
+  }
+};
+
+window.updateDeliveryPayment = async (id, status) => {
+  const question = status === 'Оплачено'
+    ? 'Подтвердить получение оплаты карго?'
+    : 'Отклонить чек оплаты карго?';
+
+  if (!confirm(question)) return;
+
+  try {
+    await api('/admin/orders/' + id + '/delivery-payment', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        delivery_payment_status: status
+      })
+    });
+
+    alert('Статус оплаты карго обновлён');
+
+    await loadPaymentChecks();
+
+  } catch (e) {
+    alert(e.message);
+  }
+};
 page('overview');
