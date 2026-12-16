@@ -82,8 +82,9 @@ async function products(){
           type="file"
           id="product_image"
           accept="image/jpeg,image/png,image/webp"
+          multiple
           required
-        >
+>
 
         <p id="product_upload_status">Фото ещё не выбрано</p>
 
