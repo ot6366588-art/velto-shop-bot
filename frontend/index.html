@@ -653,8 +653,9 @@ function openProduct(id){
 }
 
 
+
 function addSelectedProduct(){
- if(!selectedProduct)return;
+ if(!selectedProduct) return;
 
  const size = $('detailSizes')
   ?.querySelector('.option-selected')?.dataset.value || '';
@@ -663,11 +664,13 @@ function addSelectedProduct(){
   ?.querySelector('.option-selected')?.dataset.value || '';
 
  const quantity = Number($('detailQuantity')?.value || 1);
-
  const stock = Number(selectedProduct.stock) || 0;
 
- const sizes = String(selectedProduct.sizes || '').split(',').map(x=>x.trim()).filter(Boolean);
- const colors = String(selectedProduct.colors || '').split(',').map(x=>x.trim()).filter(Boolean);
+ const sizes = String(selectedProduct.sizes || '')
+  .split(',').map(x=>x.trim()).filter(Boolean);
+
+ const colors = String(selectedProduct.colors || '')
+  .split(',').map(x=>x.trim()).filter(Boolean);
 
  if(sizes.length && !size){
   alert('Выберите размер');
@@ -679,122 +682,31 @@ function addSelectedProduct(){
   return;
  }
 
- if(!Number.isInteger(quantity) || quantity < 1 || quantity > 30){
+ if(!Number.isInteger(quantity) || quantity<1 || quantity>30){
   alert('Выберите количество от 1 до 30');
   return;
  }
 
- if(quantity > stock){
+ const existing = cart.find(x =>
+  x.product_id===selectedProduct.id &&
+  (x.size||'')===size &&
+  (x.color||'')===color
+ );
+
+ const alreadyInCart = existing ? existing.quantity : 0;
+
+ if(quantity + alreadyInCart > stock){
   alert('Недостаточно товара на складе');
   return;
  }
 
  addCart(selectedProduct.id,size,color,quantity);
 
+ if(tg) tg.HapticFeedback?.impactOccurred('light');
+
  showPage('cart');
 }
 
-
- saveCart();
-
- if(tg)tg.HapticFeedback?.impactOccurred('light');
-}
-
-function changeQty(id, delta, size = '', color = ''){
- const item = cart.find(x =>
-  x.product_id === id &&
-  (x.size || '') === size &&
-  (x.color || '') === color
- );
-
- if(!item)return;
-
- item.quantity += delta;
-
- if(item.quantity <= 0){
-  cart = cart.filter(x => x !== item);
- }
-
- saveCart();
-}
-
-function renderCart(){
- $('cartCount').textContent=cart.reduce((s,x)=>s+x.quantity,0);
-
- $('cartItems').innerHTML=cart.length?cart.map((x,i)=>`
- <div class="cart-item">
-  <img src="${escapeAttr(x.image_url||'')}" onerror="this.style.display='none'">
-
-  <div class="cart-item-info">
-   <b>${escapeHTML(x.title)}</b><br>
-   <span class="product-price">${money(x.price)}</span>
-
-   ${x.size ? `<div class="muted">Размер: ${escapeHTML(x.size)}</div>` : ''}
-   ${x.color ? `<div class="muted">Цвет: ${escapeHTML(x.color)}</div>` : ''}
-
-   <div class="qty">
-    <button onclick="changeQty(${x.product_id},-1,${JSON.stringify(x.size||'')},${JSON.stringify(x.color||'')})">−</button>
-    ${x.quantity}
-    <button onclick="changeQty(${x.product_id},1,${JSON.stringify(x.size||'')},${JSON.stringify(x.color||'')})">+</button>
-   </div>
-  </div>
-
-  <b>${money(x.price*x.quantity)}</b>
- </div>`).join(''):'<div class="empty">🛒<br>Корзина пока пуста</div>';
-
- const subtotal=cart.reduce((s,x)=>s+x.price*x.quantity,0);
-
- promoDiscount=0;
-
- if(appliedPromo){
-  if(appliedPromo.discount_type==='percent'){
-   promoDiscount=Math.floor(subtotal*appliedPromo.discount_value/100);
-  }else{
-   promoDiscount=appliedPromo.discount_value;
-  }
-
-  promoDiscount=Math.min(promoDiscount,subtotal);
- }
-
- $('cartSubtotal').textContent=money(subtotal);
- $('cartDiscount').textContent='−'+money(promoDiscount);
- $('cartTotal').textContent=money(subtotal-promoDiscount);
- $('discountRow').style.display=promoDiscount>0?'flex':'none';
- $('checkout').style.display=cart.length?'block':'none';
-}
-
-async function applyPromo(){
-  const code = $('promoCode').value.trim();
-
-  if(!code){
-    $('promoMessage').textContent = 'Введите промокод';
-    return;
-  }
-
-  try{
-    const result = await request('/api/promo/validate',{
-      method:'POST',
-      body:JSON.stringify({code})
-    });
-
-    appliedPromo = result;
-
-    $('promoMessage').textContent =
-      '✓ Промокод успешно применён';
-
-    $('promoMessage').style.color = '#8fd18f';
-
-    renderCart();
-
-  }catch(e){
-    appliedPromo = null;
-
-    $('promoMessage').textContent = e.message;
-    $('promoMessage').style.color = '#ff5656';
-
-    renderCart();
-  }
-}
 
 async function loadPaymentDetails(){
   $('paymentBank').textContent = 'Проверяем...';
