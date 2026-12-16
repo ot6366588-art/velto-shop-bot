@@ -292,6 +292,7 @@ async function products(){
 }
 
 
+
 async function orders(){
   let a = await api('/admin/orders');
 
@@ -302,10 +303,12 @@ async function orders(){
           <th>Заказ</th>
           <th>Клиент</th>
           <th>Телефон</th>
+          <th>Товары и варианты</th>
           <th>Сумма</th>
           <th>Статус</th>
           <th>Дата</th>
         </tr>
+
         ${a.map(o => `
           <tr>
             <td>
@@ -328,9 +331,26 @@ async function orders(){
               </button>
             </td>
 
-            <td>${o.customer_name}<br><small>${o.telegram_id}</small></td>
+            <td>
+              ${o.customer_name}
+              <br><small>${o.telegram_id}</small>
+            </td>
+
             <td>${o.phone}</td>
+
+            <td>
+              ${(o.items || []).map(item => `
+                <div style="padding:8px 0;border-bottom:1px solid #444">
+                  <strong>${item.title}</strong>
+                  <br>Количество: ${item.quantity}
+                  <br>Размер: ${item.size || 'Не выбран'}
+                  <br>Цвет: ${item.color || 'Не выбран'}
+                </div>
+              `).join('')}
+            </td>
+
             <td>${fmt(o.total)}</td>
+
             <td>
               <select onchange="setStatus(${o.id},this.value)">
                 ${['Новый','Подтверждён','Собирается','Отправлен','Доставлен','Отменён'].map(s =>
@@ -338,13 +358,17 @@ async function orders(){
                 ).join('')}
               </select>
             </td>
-            <td>${o.created_at ? new Date(o.created_at).toLocaleString('ru-RU') : ''}</td>
+
+            <td>
+              ${o.created_at ? new Date(o.created_at).toLocaleString('ru-RU') : ''}
+            </td>
           </tr>
         `).join('')}
       </table>
     </div>
   `;
 }
+
 
 async function calculateDelivery(id){
   const weight = Number($(`#weight-${id}`).value);
