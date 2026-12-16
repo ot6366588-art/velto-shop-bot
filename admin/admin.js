@@ -650,84 +650,100 @@ window.togglePromo = async (id, active) => {
     alert(error.message);
   }
 };
-async function loadPaymentChecks(){
+
+async function loadPaymentChecks() {
   const container = $('#payment_checks');
-  if(!container) return;
+  const deliveryContainer = $('#delivery_payment_checks');
 
   try {
     const orders = await api('/admin/orders');
 
+    // Первоначальная оплата — оставляем прежнюю логику
     const pending = orders.filter(o =>
       o.has_payment_proof &&
       o.payment_status !== 'Оплачено' &&
       o.payment_status !== 'Отклонено'
     );
 
-    if(!pending.length){
+    if (!pending.length) {
       container.innerHTML = '<p>Новых чеков на проверку нет.</p>';
-      return;
+    } else {
+      container.innerHTML = pending.map(o => `
+        <div class="panel">
+          <h3>Заказ №${o.id}</h3>
+          <p>Клиент: ${o.customer_name}</p>
+          <p>Телефон: ${o.phone}</p>
+          <p>Сумма: ${fmt(o.total)}</p>
+          <p>Статус оплаты: ${o.payment_status}</p>
+
+          <button class="action" onclick="viewPaymentProof(${o.id})">
+            Посмотреть чек
+          </button>
+
+          <div id="proof_${o.id}"></div>
+
+          <button onclick="updatePayment(${o.id}, 'Оплачено')">
+            Подтвердить оплату
+          </button>
+
+          <button onclick="updatePayment(${o.id}, 'Отклонено')">
+            Отклонить чек
+          </button>
+        </div>
+      `).join('');
     }
 
-    container.innerHTML = pending.map(o => `
-      <div class="panel">
-        <h3>Заказ №${o.id}</h3>
-        <p>Клиент: ${o.customer_name}</p>
-        <p>Телефон: ${o.phone}</p>
-        <p>Сумма: ${fmt(o.total)}</p>
-        <p>Статус оплаты: ${o.payment_status}</p>
+    // Отдельная проверка оплаты карго
+    const deliveryPending = orders.filter(o =>
+      o.has_delivery_payment_proof &&
+      o.delivery_payment_status !== 'Оплачено' &&
+      o.delivery_payment_status !== 'Отклонено'
+    );
 
-        <button class="action" onclick="viewPaymentProof(${o.id})">
-          Посмотреть чек
-        </button>
+    if (!deliveryPending.length) {
+      deliveryContainer.innerHTML =
+        '<p>Новых чеков карго на проверку нет.</p>';
+    } else {
+      deliveryContainer.innerHTML = deliveryPending.map(o => `
+        <div class="panel">
+          <h3>Заказ №${o.id}</h3>
+          <p>Клиент: ${o.customer_name}</p>
+          <p>Телефон: ${o.phone}</p>
+          <p>Стоимость карго: ${fmt(o.delivery_cost || 0)}</p>
+          <p>Вес: ${o.delivery_weight || 0} г</p>
+          <p>Статус оплаты карго:
+            <strong>${o.delivery_payment_status}</strong>
+          </p>
 
-        <div id="proof_${o.id}"></div>
+          <button class="action"
+            onclick="viewDeliveryPaymentProof(${o.id})">
+            Посмотреть чек карго
+          </button>
 
-        <button onclick="updatePayment(${o.id}, 'Оплачено')">
-          Подтвердить оплату
-        </button>
+          <div id="delivery_proof_${o.id}"></div>
 
-        <button onclick="updatePayment(${o.id}, 'Отклонено')">
-          Отклонить чек
-        </button>
-      </div>
-    `).join('');
+          <button onclick="updateDeliveryPayment(${o.id}, 'Оплачено')">
+            Подтвердить оплату карго
+          </button>
 
-  } catch(e) {
-    container.textContent = 'Ошибка загрузки: ' + e.message;
+          <button onclick="updateDeliveryPayment(${o.id}, 'Отклонено')">
+            Отклонить чек карго
+          </button>
+        </div>
+      `).join('');
+    }
+
+  } catch (e) {
+    if (container) {
+      container.textContent = 'Ошибка: ' + e.message;
+    }
+
+    if (deliveryContainer) {
+      deliveryContainer.textContent = 'Ошибка: ' + e.message;
+    }
   }
 }
 
-window.viewPaymentProof = async id => {
-  try {
-    const response = await fetch(
-      '/api/admin/orders/' + id + '/payment-proof',
-      {
-        headers: H
-      }
-    );
-
-    if(!response.ok){
-      throw Error('Не удалось открыть чек');
-    }
-
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-
-    const area = $('#proof_' + id);
-    area.innerHTML = '';
-
-    const img = document.createElement('img');
-    img.src = url;
-    img.style.maxWidth = '100%';
-    img.style.maxHeight = '400px';
-    img.style.marginTop = '12px';
-
-    area.appendChild(img);
-
-  } catch(e) {
-    alert(e.message);
-  }
-};
 
 window.updatePayment = async (id, status) => {
   const question = status === 'Оплачено'
