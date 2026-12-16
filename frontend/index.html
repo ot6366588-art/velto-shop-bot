@@ -788,19 +788,21 @@ function productColorValue(name){
 }
 
 
-function selectProductOption(button){
- const parent = button.parentElement;
+function selectProductOption(button) {
+  const parent = button.parentElement;
 
- parent.querySelectorAll('button').forEach(item => {
-  item.classList.remove('option-selected');
-  item.setAttribute('aria-pressed','false');
- });
+  parent.querySelectorAll('button').forEach(item => {
+    item.classList.remove('option-selected');
+    item.setAttribute('aria-pressed', 'false');
+  });
 
- button.classList.add('option-selected');
- button.setAttribute('aria-pressed','true');
+  button.classList.add('option-selected');
+  button.setAttribute('aria-pressed', 'true');
+
+  if (button.classList.contains('color-option')) {
+    setProductColorImages(button.dataset.value);
+  }
 }
-
-
 
 
 function getProductImages(product) {
