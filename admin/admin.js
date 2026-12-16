@@ -768,6 +768,45 @@ window.updatePayment = async (id, status) => {
   }
 };
 
+
+window.viewPaymentProof = async id => {
+  try {
+    const response = await fetch(
+      '/api/admin/orders/' + id + '/payment-proof',
+      { headers: H }
+    );
+
+    if (!response.ok) {
+      throw Error('Не удалось открыть первоначальный чек');
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+
+    const area = $('#proof_' + id);
+    if (!area) {
+      URL.revokeObjectURL(url);
+      throw Error('Область просмотра чека не найдена');
+    }
+
+    area.innerHTML = '';
+
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = 'Чек первоначальной оплаты';
+    img.style.maxWidth = '100%';
+    img.style.maxHeight = '400px';
+    img.style.marginTop = '12px';
+    img.style.borderRadius = '12px';
+
+    area.appendChild(img);
+
+  } catch (e) {
+    alert(e.message);
+  }
+};
+
+
 window.viewDeliveryPaymentProof = async id => {
   try {
     const response = await fetch(
