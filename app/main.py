@@ -509,11 +509,39 @@ def add_product(
     return product_out(p)
 
 @app.put("/api/admin/products/{product_id}")
-def update_product(product_id:int,payload:ProductCreate,user=Depends(get_user),db:Session=Depends(get_db)):
-    require_admin(user); p=db.get(Product,product_id)
-    if not p: raise HTTPException(404,"Товар не найден")
-    for k,v in payload.model_dump().items(): setattr(p,k,v)
-    db.commit(); return product_out(p)
+def update_product(
+    product_id: int,
+    payload: ProductCreate,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    p = db.get(Product, product_id)
+
+    if not p:
+        raise HTTPException(404, "Товар не найден")
+
+    data = payload.model_dump()
+
+    images = data.pop("image_urls", None)
+
+    if images is not None:
+        data["image_urls"] = json.dumps(
+            images,
+            ensure_ascii=False
+        )
+
+        if images:
+            data["image_url"] = images[0]
+
+    for key, value in data.items():
+        setattr(p, key, value)
+
+    db.commit()
+    db.refresh(p)
+
+    return product_out(p)
 
 @app.delete("/api/admin/products/{product_id}")
 def delete_product(product_id:int,user=Depends(get_user),db:Session=Depends(get_db)):
