@@ -99,6 +99,17 @@ app = FastAPI(title="Velto.Shop API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 def product_out(p):
+    try:
+        images = json.loads(p.image_urls or "[]")
+        if not isinstance(images, list):
+            images = []
+    except (TypeError, ValueError):
+        images = []
+
+    # Совместимость со старыми товарами
+    if not images and p.image_url:
+        images = [p.image_url]
+
     return {
         "id": p.id,
         "title": p.title,
@@ -106,6 +117,7 @@ def product_out(p):
         "category": p.category,
         "price": p.price,
         "image_url": p.image_url,
+        "image_urls": images,
         "sizes": p.sizes,
         "colors": p.colors,
         "stock": p.stock
