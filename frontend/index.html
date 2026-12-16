@@ -16,11 +16,31 @@
  --border:#303030;--danger:#ff5656;
 }
 *{box-sizing:border-box}
+
 body{
- margin:0;background:var(--bg);color:var(--text);
+ margin:0;
+ background:transparent;
+ color:var(--text);
  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
  padding-bottom:90px;
+ position:relative;
+ isolation:isolate;
 }
+
+body::before{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ background:
+   linear-gradient(
+     rgba(10,10,10,.48),
+     rgba(10,10,10,.68)
+   ),
+   url("./IMG_2040.jpeg") center center / cover no-repeat;
+}
+
 button,input,select{font:inherit}
 button{cursor:pointer}
 header{
