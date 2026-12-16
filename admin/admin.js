@@ -139,7 +139,7 @@ async function products(){
             <td>${p.stock}</td>
             <td>${p.active?'Да':'Нет'}</td>
             <td>
-              <button onclick="removeProduct(${p.id})">Скрыть</button>
+              <button onclick="removeProduct(${p.id})">удалить</button>
             </td>
           </tr>
         `).join('')}
