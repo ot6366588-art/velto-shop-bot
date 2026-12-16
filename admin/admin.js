@@ -149,36 +149,45 @@ async function products(){
     button.disabled = true;
 
     try{
-      status.textContent = 'Загружаем фотографию...';
+      const imageUrls = [];
 
-      const fd = new FormData();
-      fd.append('file', file);
+for(let i = 0; i < files.length; i++){
+  status.textContent =
+    `Загружаем фотографию ${i + 1} из ${files.length}...`;
 
-      const response = await fetch(
-        '/api/admin/design/upload?kind=image',
-        {
-          method: 'POST',
-          headers: {
-            'X-Telegram-Init-Data': tg?.initData || ''
-          },
-          body: fd
-        }
-      );
+  const fd = new FormData();
+  fd.append('file', files[i]);
 
-      const uploaded = await response.json();
+  const response = await fetch(
+    '/api/admin/design/upload?kind=image',
+    {
+      method: 'POST',
+      headers: {
+        'X-Telegram-Init-Data': tg?.initData || ''
+      },
+      body: fd
+    }
+  );
 
-      if(!response.ok){
-        throw Error(uploaded.detail || 'Ошибка загрузки фотографии');
-      }
+  const uploaded = await response.json();
 
-      status.textContent = 'Фотография загружена. Создаём товар...';
+  if(!response.ok){
+    throw Error(uploaded.detail || 'Ошибка загрузки фотографии');
+  }
 
-      const f = new FormData(e.target);
-      const d = Object.fromEntries(f);
+  imageUrls.push(uploaded.url);
+}
 
-      d.price = Number(d.price);
-      d.stock = Number(d.stock);
-      d.image_url = uploaded.url;
+status.textContent = 'Фотографии загружены. Создаём товар...';
+
+const f = new FormData(e.target);
+const d = Object.fromEntries(f);
+
+d.price = Number(d.price);
+d.stock = Number(d.stock);
+
+d.image_urls = imageUrls;
+d.image_url = imageUrls[0];
 
       await api('/admin/products', {
         method: 'POST',
