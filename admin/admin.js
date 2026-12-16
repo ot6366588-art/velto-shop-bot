@@ -589,9 +589,14 @@ async function payment(){
       </table>
     </div>
 
-    <div class="panel">
-  <h3>Проверка оплат</h3>
+<div class="panel">
+  <h3>Проверка первоначальной оплаты</h3>
   <div id="payment_checks">Загрузка заказов...</div>
+</div>
+
+<div class="panel">
+  <h3>Проверка оплаты карго</h3>
+  <div id="delivery_payment_checks">Загрузка чеков карго...</div>
 </div>
   `;
 
