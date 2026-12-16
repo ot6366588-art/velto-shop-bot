@@ -677,6 +677,9 @@ function renderProducts(){
  </article>`).join(''):'<div class="empty">Товары не найдены</div>';
 }
 let selectedProduct = null;
+let currentProductImages = [];
+let currentProductImageIndex = 0;
+let currentImageZoom = 1;
 
 function openProduct(id){
  const p = products.find(x => x.id === id);
