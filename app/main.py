@@ -872,6 +872,75 @@ def get_payment_proof(
         media_type=media_types[ext],
         filename=filename
     )
+
+@app.get("/api/admin/orders/{order_id}/delivery-payment-proof")
+def get_delivery_payment_proof(
+    order_id: int,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    order = db.get(Order, order_id)
+
+    if not order or not order.delivery_payment_proof:
+        raise HTTPException(404, "Чек карго не найден")
+
+    filename = Path(order.delivery_payment_proof).name
+    path = DELIVERY_UPLOAD_DIR / filename
+
+    if not path.is_file():
+        raise HTTPException(404, "Файл чека карго не найден")
+
+    media_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp"
+    }
+
+    media_type = media_types.get(path.suffix.lower())
+
+    if not media_type:
+        raise HTTPException(400, "Недопустимый формат чека")
+
+    return FileResponse(
+        path,
+        media_type=media_type,
+        filename=filename
+    )
+
+
+@app.patch("/api/admin/orders/{order_id}/delivery-payment")
+def update_delivery_payment_status(
+    order_id: int,
+    payload: dict,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    order = db.get(Order, order_id)
+
+    if not order:
+        raise HTTPException(404, "Заказ не найден")
+
+    status = payload.get("delivery_payment_status")
+
+    if status not in ("Оплачено", "Отклонено"):
+        raise HTTPException(400, "Недопустимый статус оплаты карго")
+
+    if status == "Оплачено" and not order.delivery_payment_proof:
+        raise HTTPException(400, "Сначала проверьте чек карго")
+
+    order.delivery_payment_status = status
+    db.commit()
+
+    return {
+        "ok": True,
+        "delivery_payment_status": order.delivery_payment_status
+    }
+
 @app.get("/api/admin/analytics")
 def analytics(user=Depends(get_user),db:Session=Depends(get_db)):
     require_admin(user)
