@@ -505,10 +505,10 @@ def add_product(
 
     data = payload.model_dump()
 
-images = data.pop("image_urls", None) or []
-color_images = data.pop("color_images", None) or {}
+    images = data.pop("image_urls", None) or []
+    color_images = data.pop("color_images", None) or {}
 
-data["color_images"] = json.dumps(
+    data["color_images"] = json.dumps(
     color_images,
     ensure_ascii=False
 )
