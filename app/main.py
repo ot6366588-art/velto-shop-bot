@@ -545,14 +545,14 @@ def update_product(
 
     data = payload.model_dump()
 
-images = data.pop("image_urls", None)
-color_images = data.pop("color_images", None)
+    images = data.pop("image_urls", None)
+    color_images = data.pop("color_images", None)
 
-if color_images is not None:
+    if color_images is not None:
     data["color_images"] = json.dumps(
         color_images,
         ensure_ascii=False
-    )
+        )
 
     if images is not None:
         data["image_urls"] = json.dumps(
@@ -560,8 +560,8 @@ if color_images is not None:
             ensure_ascii=False
         )
 
-        if images:
-            data["image_url"] = images[0]
+    if images:
+        data["image_url"] = images[0]
 
     for key, value in data.items():
         setattr(p, key, value)
