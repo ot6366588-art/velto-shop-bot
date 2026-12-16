@@ -292,6 +292,25 @@ async function products(){
 }
 
 
+window.deleteProduct = async function(id) {
+  if (!confirm('Вы действительно хотите удалить этот товар?')) {
+    return;
+  }
+
+  try {
+    await api(`/admin/products/${id}`, {
+      method: 'DELETE'
+    });
+
+    alert('Товар успешно удалён');
+
+    await products();
+
+  } catch (e) {
+    alert('Ошибка удаления: ' + e.message);
+  }
+};
+
 
 async function orders(){
   let a = await api('/admin/orders');
