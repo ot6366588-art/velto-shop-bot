@@ -767,12 +767,11 @@ async function submitOrder(){
     delivery_method: $('deliveryMethod').value,
     promo_code: appliedPromo ? appliedPromo.code : '',
     items: cart.map(x => ({
-      product_id: x.product_id,
-      quantity: x.quantity,
-      size: x.size || ''
-      color: x.color || ''
-    }))
-  };
+  product_id: x.product_id,
+  quantity: x.quantity,
+  size: x.size || '',
+  color: x.color || ''
+}))
 
   if(!payload.customer_name || !payload.phone || !payload.address){
     return alert('Заполните все поля');
