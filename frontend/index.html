@@ -154,6 +154,75 @@ nav b{font-size:21px;font-weight:500}
 .status{color:var(--accent);margin-top:8px}
 .notice{color:var(--muted);font-size:12px;line-height:1.6}
 footer{text-align:center;color:#666;font-size:11px;padding:30px 0}
+
+/* Выбор цвета и размера */
+.option-section{
+ margin:18px 0;
+}
+
+.option-section label{
+ display:block;
+ margin-bottom:10px;
+ font-size:14px;
+ font-weight:700;
+ color:var(--text);
+}
+
+.option-list{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+}
+
+.color-option,
+.size-option{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:9px;
+ min-height:43px;
+ padding:10px 15px;
+ border:1px solid var(--border);
+ border-radius:11px;
+ background:var(--card);
+ color:var(--text);
+ cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+ touch-action:manipulation;
+ user-select:none;
+}
+
+.color-option:active,
+.size-option:active{
+ transform:scale(.97);
+}
+
+.option-selected{
+ border:2px solid var(--accent) !important;
+ background:#30291e !important;
+ color:var(--accent) !important;
+}
+
+.color-dot{
+ width:17px;
+ height:17px;
+ flex-shrink:0;
+ border-radius:50%;
+ border:1px solid #777;
+}
+
+.color-option.option-selected,
+.size-option.option-selected{
+ box-shadow:0 0 0 2px rgba(215,183,122,.15);
+}
+
+.detail-description{
+ color:#bbb;
+ font-size:14px;
+ line-height:1.6;
+ margin:12px 0;
+}
+
 </style>
 </head>
 <body>
