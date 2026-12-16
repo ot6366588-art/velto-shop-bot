@@ -851,54 +851,71 @@ function addSelectedProduct(){
 }
 
 
+
 function renderCart(){
  const container = $('cartItems');
  if(!container) return;
 
+ let subtotal = 0;
+
  if(!cart.length){
   container.innerHTML = '<div class="empty">Корзина пока пуста</div>';
-  saveCart();
-  return;
- }
+ }else{
+  container.innerHTML = cart.map((item,index)=>{
+   const quantity = Number(item.quantity) || 1;
+   const price = Number(item.price) || 0;
 
- let total = 0;
+   subtotal += price * quantity;
 
- container.innerHTML = cart.map((item,index)=>{
-  const quantity = Number(item.quantity) || 1;
-  const price = Number(item.price) || 0;
-  total += price * quantity;
+   return `
+    <div class="cart-item">
+     <img src="${escapeAttr(item.image_url || '')}"
+      onerror="this.style.display='none'">
 
-  return `
-   <div class="cart-item">
-    <img src="${escapeAttr(item.image_url || '')}"
-         onerror="this.style.display='none'">
+     <div class="cart-item-info">
+      <b>${escapeHTML(item.title || 'Товар')}</b>
 
-    <div class="cart-item-info">
-     <b>${escapeHTML(item.title || 'Товар')}</b>
-     <p class="muted">Размер: ${escapeHTML(item.size || 'Не указан')}</p>
-     <p class="muted">Цвет: ${escapeHTML(item.color || 'Не указан')}</p>
-     <b>${money(price)}</b>
+      <p class="muted">
+       Размер: ${escapeHTML(item.size || 'Не указан')}
+      </p>
 
-     <div class="qty">
-      <button onclick="changeCartQuantity(${index},-1)">−</button>
-      <span>${quantity}</span>
-      <button onclick="changeCartQuantity(${index},1)">+</button>
-      <button onclick="removeCartItem(${index})">Удалить</button>
+      <p class="muted">
+       Цвет: ${escapeHTML(item.color || 'Не указан')}
+      </p>
+
+      <b>${money(price)}</b>
+
+      <div class="qty">
+       <button onclick="changeCartQuantity(${index},-1)">−</button>
+       <span>${quantity}</span>
+       <button onclick="changeCartQuantity(${index},1)">+</button>
+       <button onclick="removeCartItem(${index})">Удалить</button>
+      </div>
      </div>
     </div>
-   </div>
-  `;
- }).join('');
+   `;
+  }).join('');
+ }
 
- container.innerHTML += `
-  <div class="total">
-   <span>Итого:</span>
-   <span>${money(total)}</span>
-  </div>
- `;
+ // Сумма товаров
+ $('cartSubtotal').textContent = money(subtotal);
+
+ // Скидка
+ const discount = Math.min(
+  subtotal,
+  Math.max(0, Number(promoDiscount) || 0)
+ );
+
+ $('discountRow').style.display = discount > 0 ? 'flex' : 'none';
+ $('cartDiscount').textContent = '−' + money(discount);
+
+ // Итоговая сумма
+ const total = Math.max(0, subtotal - discount);
+ $('cartTotal').textContent = money(total);
 
  saveCart();
 }
+
 
 function changeCartQuantity(index,change){
  if(!cart[index]) return;
