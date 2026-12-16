@@ -19,6 +19,7 @@ class Product(Base):
     category: Mapped[str] = mapped_column(String(80), default="Одежда")
     price: Mapped[int] = mapped_column(Integer)
     image_url: Mapped[str] = mapped_column(Text, default="")
+    image_urls: Mapped[str] = mapped_column(Text, default="[]")
     sizes: Mapped[str] = mapped_column(String(180), default="Стандарт")
     colors: Mapped[str] = mapped_column(Text, default="")
     stock: Mapped[int] = mapped_column(Integer, default=0)
