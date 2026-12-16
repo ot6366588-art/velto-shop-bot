@@ -65,6 +65,7 @@ function page(p){
 
 async function overview(){let d=await api('/admin/overview');$('#content').innerHTML=`<div class="stats">${[['Товары',d.products],['Все заказы',d.orders],['Новые заказы',d.new_orders],['Клиенты',d.customers],['Оплаченная выручка',fmt(d.paid_revenue)]].map(x=>`<div class="stat"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('')}</div><div class="panel">Показатели обновляются по данным заказов и каталога.</div>`}
 
+
 async function products(){
   let a = await api('/admin/products');
 
@@ -77,34 +78,43 @@ async function products(){
         <input name="price" type="number" placeholder="Цена" required>
         <input name="category" placeholder="Категория" value="Одежда">
 
-        <label>Фотография товара</label>
+        <label>Основные фотографии товара</label>
         <input
           type="file"
           id="product_image"
           accept="image/jpeg,image/png,image/webp"
           multiple
           required
->
+        >
 
         <p id="product_upload_status">Фото ещё не выбрано</p>
 
         <textarea name="description" placeholder="Описание товара"></textarea>
 
-<label>Доступные размеры</label>
-<input name="sizes"
-       placeholder="Например: S, M, L, XL, XXL"
-       value="Стандарт">
+        <label>Доступные размеры</label>
+        <input
+          name="sizes"
+          placeholder="Например: S, M, L, XL, XXL"
+          value="Стандарт"
+        >
 
-<label>Доступные цвета</label>
-<input name="colors"
-       placeholder="Например: Чёрный, Белый, Красный">
+        <label>Доступные цвета</label>
+        <input
+          name="colors"
+          id="product_colors"
+          placeholder="Например: Чёрный, Белый, Красный"
+        >
 
-<label>Количество на складе</label>
-<input name="stock"
-       type="number"
-       min="0"
-       placeholder="Остаток"
-       value="0">
+        <div id="color_uploads"></div>
+
+        <label>Количество на складе</label>
+        <input
+          name="stock"
+          type="number"
+          min="0"
+          placeholder="Остаток"
+          value="0"
+        >
 
         <button class="action" type="submit">Создать товар</button>
       </form>
@@ -120,6 +130,7 @@ async function products(){
           <th>Активен</th>
           <th></th>
         </tr>
+
         ${a.map(p=>`
           <tr>
             <td>${p.id}</td>
@@ -127,12 +138,59 @@ async function products(){
             <td>${fmt(p.price)}</td>
             <td>${p.stock}</td>
             <td>${p.active?'Да':'Нет'}</td>
-            <td><button onclick="removeProduct(${p.id})">Скрыть</button></td>
+            <td>
+              <button onclick="removeProduct(${p.id})">Скрыть</button>
+            </td>
           </tr>
         `).join('')}
       </table>
     </div>
   `;
+
+  const colorsInput = $('#product_colors');
+  const colorUploads = $('#color_uploads');
+
+  function renderColorUploads(){
+    const colors = [...new Set(
+      colorsInput.value
+        .split(',')
+        .map(c => c.trim())
+        .filter(Boolean)
+    )];
+
+    colorUploads.innerHTML = '';
+
+    colors.forEach(color => {
+      const block = document.createElement('div');
+      block.className = 'panel';
+
+      const label = document.createElement('label');
+      label.textContent = 'Фотографии цвета: ' + color;
+
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/jpeg,image/png,image/webp';
+      input.multiple = true;
+      input.dataset.color = color;
+
+      const status = document.createElement('p');
+      status.textContent = 'Фотографии не выбраны';
+
+      input.addEventListener('change', () => {
+        status.textContent = input.files.length
+          ? 'Выбрано фотографий: ' + input.files.length
+          : 'Фотографии не выбраны';
+      });
+
+      block.appendChild(label);
+      block.appendChild(input);
+      block.appendChild(status);
+
+      colorUploads.appendChild(block);
+    });
+  }
+
+  colorsInput.addEventListener('change', renderColorUploads);
 
   $('#add').onsubmit = async e => {
     e.preventDefault();
@@ -142,52 +200,80 @@ async function products(){
     const files = Array.from($('#product_image').files);
 
     if(!files.length){
-      alert('Выберите фотографии товара');
+      alert('Выберите основные фотографии товара');
       return;
     }
 
     button.disabled = true;
 
-    try{
-      const imageUrls = [];
+    async function uploadFiles(files, label){
+      const urls = [];
 
-for(let i = 0; i < files.length; i++){
-  status.textContent =
-    `Загружаем фотографию ${i + 1} из ${files.length}...`;
+      for(let i = 0; i < files.length; i++){
+        status.textContent =
+          `${label}: загружаем ${i + 1} из ${files.length}...`;
 
-  const fd = new FormData();
-  fd.append('file', files[i]);
+        const fd = new FormData();
+        fd.append('file', files[i]);
 
-  const response = await fetch(
-    '/api/admin/design/upload?kind=image',
-    {
-      method: 'POST',
-      headers: {
-        'X-Telegram-Init-Data': tg?.initData || ''
-      },
-      body: fd
+        const response = await fetch(
+          '/api/admin/design/upload?kind=image',
+          {
+            method: 'POST',
+            headers: {
+              'X-Telegram-Init-Data': tg?.initData || ''
+            },
+            body: fd
+          }
+        );
+
+        const uploaded = await response.json();
+
+        if(!response.ok){
+          throw Error(uploaded.detail || 'Ошибка загрузки фотографии');
+        }
+
+        urls.push(uploaded.url);
+      }
+
+      return urls;
     }
-  );
 
-  const uploaded = await response.json();
+    try{
+      const imageUrls = await uploadFiles(
+        files,
+        'Основные фотографии'
+      );
 
-  if(!response.ok){
-    throw Error(uploaded.detail || 'Ошибка загрузки фотографии');
-  }
+      const colorImages = {};
 
-  imageUrls.push(uploaded.url);
-}
+      const colorInputs = colorUploads.querySelectorAll(
+        'input[type="file"]'
+      );
 
-status.textContent = 'Фотографии загружены. Создаём товар...';
+      for(const input of colorInputs){
+        const color = input.dataset.color;
+        const colorFiles = Array.from(input.files);
 
-const f = new FormData(e.target);
-const d = Object.fromEntries(f);
+        if(!colorFiles.length) continue;
 
-d.price = Number(d.price);
-d.stock = Number(d.stock);
+        colorImages[color] = await uploadFiles(
+          colorFiles,
+          'Цвет ' + color
+        );
+      }
 
-d.image_urls = imageUrls;
-d.image_url = imageUrls[0];
+      status.textContent = 'Фотографии загружены. Создаём товар...';
+
+      const f = new FormData(e.target);
+      const d = Object.fromEntries(f);
+
+      d.price = Number(d.price);
+      d.stock = Number(d.stock);
+
+      d.image_urls = imageUrls;
+      d.image_url = imageUrls[0];
+      d.color_images = colorImages;
 
       await api('/admin/products', {
         method: 'POST',
@@ -205,7 +291,6 @@ d.image_url = imageUrls[0];
   };
 }
 
-window.removeProduct=async id=>{if(confirm('Скрыть товар?')){await api('/admin/products/'+id,{method:'DELETE'});products()}};
 
 async function orders(){
   let a = await api('/admin/orders');
