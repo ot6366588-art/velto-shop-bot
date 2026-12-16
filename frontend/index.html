@@ -802,131 +802,248 @@ function selectProductOption(button){
 
 
 
-function openProduct(id){
- const p = products.find(x => x.id === id);
- if(!p)return;
 
- selectedProduct = p;
+function getProductImages(product) {
+  let images = Array.isArray(product.image_urls)
+    ? product.image_urls
+    : [];
 
- const sizes = String(p.sizes || '')
-  .split(',')
-  .map(x => x.trim())
-  .filter(Boolean);
+  if (!images.length && product.image_url) {
+    images = [product.image_url];
+  }
 
- const colors = String(p.colors || '')
-  .split(',')
-  .map(x => x.trim())
-  .filter(Boolean);
-
- const stock = Number(p.stock) || 0;
- const maxQty = Math.min(stock,30);
-
- let images = Array.isArray(p.image_urls)
-  ? p.image_urls.filter(Boolean)
-  : [];
-
- if(!images.length && p.image_url){
-  images = [p.image_url];
- }
-
- $('productDetailContent').innerHTML = `
-  <div class="product-detail">
-
-   <div class="product-gallery" id="productGallery">
-    <div class="gallery-track" id="galleryTrack">
-     ${images.map(url => `
-      <div class="gallery-slide">
-       <img src="${escapeAttr(url)}"
-        alt="${escapeAttr(p.title)}"
-        onerror="this.style.visibility='hidden'">
-      </div>
-     `).join('')}
-    </div>
-
-    ${images.length > 1 ? `
-     <div class="gallery-counter" id="galleryCounter">1 / ${images.length}</div>
-     <div class="gallery-dots">
-      ${images.map((_,i) => `
-       <span class="gallery-dot ${i===0?'active':''}"></span>
-      `).join('')}
-     </div>
-    ` : ''}
-   </div>
-
-   <h2>${escapeHTML(p.title)}</h2>
-
-   <p class="muted">${escapeHTML(p.category || '')}</p>
-
-   <h2 class="product-price">${money(p.price)}</h2>
-
-   <div class="detail-description">
-    ${escapeHTML(p.description || 'Описание пока не добавлено.').replace(/\n/g,'<br>')}
-   </div>
-
-   ${colors.length ? `
-    <div class="option-section">
-     <label>Цвет:</label>
-     <div class="option-list" id="detailColors">
-      ${colors.map(c => `
-       <button type="button"
-        class="color-option"
-        data-value="${escapeAttr(c)}"
-        aria-pressed="false"
-        onclick="selectProductOption(this)">
-        <span class="color-dot"
-         style="background:${escapeAttr(productColorValue(c))}">
-        </span>
-        ${escapeHTML(c)}
-       </button>
-      `).join('')}
-     </div>
-    </div>
-   ` : ''}
-
-   ${sizes.length ? `
-    <div class="option-section">
-     <label>Размер:</label>
-     <div class="option-list" id="detailSizes">
-      ${sizes.map(s => `
-       <button type="button"
-        class="size-option"
-        data-value="${escapeAttr(s)}"
-        aria-pressed="false"
-        onclick="selectProductOption(this)">
-        ${escapeHTML(s)}
-       </button>
-      `).join('')}
-     </div>
-    </div>
-   ` : ''}
-
-   <div class="option-section">
-    <label>Количество:</label>
-    <input id="detailQuantity"
-     type="number"
-     min="1"
-     max="${maxQty || 1}"
-     value="1"
-     ${stock < 1 ? 'disabled' : ''}>
-   </div>
-
-   <p class="muted">Остаток: ${stock} шт.</p>
-
-   ${stock < 1 ? '<p class="muted">Товар закончился</p>' : ''}
-
-   <button class="primary"
-    onclick="addSelectedProduct()"
-    ${stock < 1 ? 'disabled' : ''}>
-    Добавить в корзину
-   </button>
-
-  </div>
- `;
-
- showPage('productDetail');
-
- initProductGallery();
+  return images.filter(Boolean);
 }
+
+function getColorImages(product, color) {
+  let colorImages = product.color_images || {};
+
+  if (typeof colorImages === 'string') {
+    try {
+      colorImages = JSON.parse(colorImages);
+    } catch (e) {
+      colorImages = {};
+    }
+  }
+
+  const images = colorImages?.[color];
+
+  return Array.isArray(images) && images.length
+    ? images.filter(Boolean)
+    : getProductImages(product);
+}
+
+function openProduct(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+
+  selectedProduct = p;
+
+  const sizes = String(p.sizes || '')
+    .split(',').map(x => x.trim()).filter(Boolean);
+
+  const colors = String(p.colors || '')
+    .split(',').map(x => x.trim()).filter(Boolean);
+
+  const stock = Number(p.stock) || 0;
+  const maxQty = Math.min(stock, 30);
+
+  currentProductImages = getProductImages(p);
+  currentProductImageIndex = 0;
+
+  $('productDetailContent').innerHTML = `
+    <div class="product-detail">
+
+      <div class="product-gallery" id="productGallery">
+        <div class="gallery-main">
+          <img id="productMainImage"
+            src="${escapeAttr(currentProductImages[0] || '')}"
+            alt="${escapeAttr(p.title)}"
+            onclick="openImageViewer()"
+            onerror="this.style.visibility='hidden'">
+        </div>
+
+        ${currentProductImages.length > 1 ? `
+          <button class="gallery-arrow gallery-prev"
+            onclick="changeProductImage(-1)">‹</button>
+
+          <button class="gallery-arrow gallery-next"
+            onclick="changeProductImage(1)">›</button>
+
+          <div class="gallery-counter" id="galleryCounter">
+            1 / ${currentProductImages.length}
+          </div>
+        ` : ''}
+      </div>
+
+      <h2>${escapeHTML(p.title)}</h2>
+      <p class="muted">${escapeHTML(p.category || '')}</p>
+      <h2 class="product-price">${money(p.price)}</h2>
+
+      <div class="detail-description">
+        ${escapeHTML(p.description || 'Описание пока не добавлено.').replace(/\n/g,'<br>')}
+      </div>
+
+      ${colors.length ? `
+        <div class="option-section">
+          <label>Цвет:</label>
+          <div class="option-list" id="detailColors">
+            ${colors.map(c => `
+              <button type="button"
+                class="color-option"
+                data-value="${escapeAttr(c)}"
+                aria-pressed="false"
+                onclick="selectProductOption(this)">
+                <span class="color-dot"
+                  style="background:${escapeAttr(productColorValue(c))}">
+                </span>
+                ${escapeHTML(c)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${sizes.length ? `
+        <div class="option-section">
+          <label>Размер:</label>
+          <div class="option-list" id="detailSizes">
+            ${sizes.map(s => `
+              <button type="button"
+                class="size-option"
+                data-value="${escapeAttr(s)}"
+                aria-pressed="false"
+                onclick="selectProductOption(this)">
+                ${escapeHTML(s)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="option-section">
+        <label>Количество:</label>
+        <input id="detailQuantity"
+          type="number"
+          min="1"
+          max="${maxQty || 1}"
+          value="1"
+          ${stock < 1 ? 'disabled' : ''}>
+      </div>
+
+      <p class="muted">Остаток: ${stock} шт.</p>
+
+      ${stock < 1 ? '<p class="muted">Товар закончился</p>' : ''}
+
+      <button class="primary"
+        onclick="addSelectedProduct()"
+        ${stock < 1 ? 'disabled' : ''}>
+        Добавить в корзину
+      </button>
+
+    </div>
+  `;
+
+  showPage('productDetail');
+  initProductGallery();
+}
+
+function initProductGallery() {
+  updateProductGallery();
+
+  if (!$('imageViewer')) {
+    document.body.insertAdjacentHTML('beforeend', `
+      <div class="image-viewer" id="imageViewer"
+        onclick="if(event.target===this) closeImageViewer()">
+
+        <button class="viewer-close"
+          onclick="closeImageViewer()">×</button>
+
+        <img id="viewerImage" alt="">
+
+        <div class="viewer-controls">
+          <button onclick="zoomImage(-0.5)">−</button>
+          <button onclick="zoomImage(0.5)">+</button>
+        </div>
+      </div>
+    `);
+  }
+}
+
+function updateProductGallery() {
+  const image = $('productMainImage');
+  if (!image) return;
+
+  image.src = currentProductImages[currentProductImageIndex] || '';
+
+  const counter = $('galleryCounter');
+  if (counter) {
+    counter.textContent =
+      `${currentProductImageIndex + 1} / ${currentProductImages.length}`;
+  }
+
+  const gallery = $('productGallery');
+
+  if (gallery) {
+    gallery.querySelectorAll('.gallery-arrow').forEach(button => {
+      button.style.display =
+        currentProductImages.length > 1 ? '' : 'none';
+    });
+  }
+}
+
+function changeProductImage(direction) {
+  if (currentProductImages.length <= 1) return;
+
+  currentProductImageIndex =
+    (currentProductImageIndex + direction + currentProductImages.length)
+    % currentProductImages.length;
+
+  updateProductGallery();
+}
+
+function setProductColorImages(color) {
+  if (!selectedProduct) return;
+
+  currentProductImages = getColorImages(selectedProduct, color);
+  currentProductImageIndex = 0;
+
+  updateProductGallery();
+}
+
+function openImageViewer() {
+  const image = $('productMainImage');
+  const viewer = $('imageViewer');
+
+  if (!image || !image.src || !viewer) return;
+
+  currentImageZoom = 1;
+
+  $('viewerImage').src = image.src;
+  $('viewerImage').style.transform = 'scale(1)';
+
+  viewer.classList.add('show');
+}
+
+function closeImageViewer() {
+  const viewer = $('imageViewer');
+  if (viewer) viewer.classList.remove('show');
+
+  currentImageZoom = 1;
+}
+
+function zoomImage(amount) {
+  const image = $('viewerImage');
+  if (!image) return;
+
+  currentImageZoom = Math.min(
+    4,
+    Math.max(1, currentImageZoom + amount)
+  );
+
+  image.style.transform = `scale(${currentImageZoom})`;
+}
+
 
 function initProductGallery(){
  const gallery = $('productGallery');
