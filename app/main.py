@@ -481,8 +481,31 @@ def admin_products(user=Depends(get_user),db:Session=Depends(get_db)):
     return [product_out(p) for p in db.query(Product).order_by(Product.id.desc()).all()]
 
 @app.post("/api/admin/products")
-def add_product(payload:ProductCreate,user=Depends(get_user),db:Session=Depends(get_db)):
-    require_admin(user); p=Product(**payload.model_dump()); db.add(p); db.commit(); db.refresh(p)
+def add_product(
+    payload: ProductCreate,
+    user=Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    require_admin(user)
+
+    data = payload.model_dump()
+
+    images = data.pop("image_urls", None) or []
+
+    if not data["image_url"] and images:
+        data["image_url"] = images[0]
+
+    data["image_urls"] = json.dumps(
+        images,
+        ensure_ascii=False
+    )
+
+    p = Product(**data)
+
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+
     return product_out(p)
 
 @app.put("/api/admin/products/{product_id}")
