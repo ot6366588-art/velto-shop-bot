@@ -692,6 +692,36 @@ async function request(url, options = {}) {
 }
 
 
+async function loadProducts() {
+  const el = $('products');
+
+  el.innerHTML = '<div class="empty">Загружаем товары...</div>';
+
+  try {
+    const data = await request('/api/products');
+
+    if (!Array.isArray(data)) {
+      throw new Error('Сервер вернул неправильный формат товаров');
+    }
+
+    products = data;
+
+    renderCategories();
+    renderProducts();
+
+    console.log('Товары загружены:', products);
+
+  } catch (e) {
+    console.error('Ошибка загрузки товаров:', e);
+
+    el.innerHTML =
+      '<div class="empty">Не удалось загрузить товары: ' +
+      escapeHTML(e.message) +
+      '</div>';
+  }
+}
+
+
 function renderCategories(){
  const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
  $('categories').innerHTML=
