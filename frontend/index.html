@@ -358,6 +358,21 @@ let promoDiscount = 0;
 let currentOrderId = null;
 
 const money=n=>Number(n||0).toLocaleString('ru-RU')+' сум';
+
+function escapeHTML(value){
+ return String(value ?? '').replace(/[&<>"']/g, char => ({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ })[char]);
+}
+
+function escapeAttr(value){
+ return escapeHTML(value);
+}
+
 const $=id=>document.getElementById(id);
 
 function saveCart(){
