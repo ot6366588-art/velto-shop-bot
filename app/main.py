@@ -517,8 +517,8 @@ def add_product(
         data["image_url"] = images[0]
 
     data["image_urls"] = json.dumps(
-        images,
-        ensure_ascii=False
+    images,
+    ensure_ascii=False
     )
 
     p = Product(**data)
