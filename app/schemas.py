@@ -49,6 +49,7 @@ class ProductCreate(BaseModel):
     category: str = "Одежда"
     price: int = Field(ge=0)
     image_url: str = ""
+    image_urls: List[str] | None = None
     sizes: str = "Стандарт"
     colors: str = ""
     stock: int = Field(default=0, ge=0)
