@@ -110,7 +110,7 @@ def health():
 
 @app.get("/api/products")
 def products(category: str = "", q: str = "", db: Session = Depends(get_db)):
-    query = db.query(Product).filter(Product.active == True)
+    query = db.query(Product)
     if category: query = query.filter(Product.category == category)
     if q: query = query.filter(Product.title.ilike(f"%{q}%"))
     return [product_out(p) for p in query.order_by(Product.created_at.desc()).all()]
