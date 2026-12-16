@@ -691,6 +691,7 @@ function selectProductOption(button){
 }
 
 
+
 function openProduct(id){
  const p = products.find(x => x.id === id);
  if(!p)return;
@@ -710,12 +711,37 @@ function openProduct(id){
  const stock = Number(p.stock) || 0;
  const maxQty = Math.min(stock,30);
 
+ let images = Array.isArray(p.image_urls)
+  ? p.image_urls.filter(Boolean)
+  : [];
+
+ if(!images.length && p.image_url){
+  images = [p.image_url];
+ }
+
  $('productDetailContent').innerHTML = `
   <div class="product-detail">
 
-   <img src="${escapeAttr(p.image_url || '')}"
-        style="width:100%;border-radius:16px;object-fit:cover"
-        onerror="this.style.display='none'">
+   <div class="product-gallery" id="productGallery">
+    <div class="gallery-track" id="galleryTrack">
+     ${images.map(url => `
+      <div class="gallery-slide">
+       <img src="${escapeAttr(url)}"
+        alt="${escapeAttr(p.title)}"
+        onerror="this.style.visibility='hidden'">
+      </div>
+     `).join('')}
+    </div>
+
+    ${images.length > 1 ? `
+     <div class="gallery-counter" id="galleryCounter">1 / ${images.length}</div>
+     <div class="gallery-dots">
+      ${images.map((_,i) => `
+       <span class="gallery-dot ${i===0?'active':''}"></span>
+      `).join('')}
+     </div>
+    ` : ''}
+   </div>
 
    <h2>${escapeHTML(p.title)}</h2>
 
@@ -730,7 +756,6 @@ function openProduct(id){
    ${colors.length ? `
     <div class="option-section">
      <label>Цвет:</label>
-
      <div class="option-list" id="detailColors">
       ${colors.map(c => `
        <button type="button"
@@ -738,11 +763,9 @@ function openProduct(id){
         data-value="${escapeAttr(c)}"
         aria-pressed="false"
         onclick="selectProductOption(this)">
-
         <span class="color-dot"
          style="background:${escapeAttr(productColorValue(c))}">
         </span>
-
         ${escapeHTML(c)}
        </button>
       `).join('')}
@@ -753,7 +776,6 @@ function openProduct(id){
    ${sizes.length ? `
     <div class="option-section">
      <label>Размер:</label>
-
      <div class="option-list" id="detailSizes">
       ${sizes.map(s => `
        <button type="button"
@@ -770,7 +792,6 @@ function openProduct(id){
 
    <div class="option-section">
     <label>Количество:</label>
-
     <input id="detailQuantity"
      type="number"
      min="1"
@@ -793,8 +814,55 @@ function openProduct(id){
  `;
 
  showPage('productDetail');
+
+ initProductGallery();
 }
 
+function initProductGallery(){
+ const gallery = $('productGallery');
+ const track = $('galleryTrack');
+
+ if(!gallery || !track) return;
+
+ const slides = track.querySelectorAll('.gallery-slide');
+ const counter = $('galleryCounter');
+ const dots = gallery.querySelectorAll('.gallery-dot');
+
+ if(slides.length <= 1) return;
+
+ let current = 0;
+ let startX = 0;
+
+ function updateGallery(){
+  track.style.transform = `translateX(-${current * 100}%)`;
+
+  if(counter){
+   counter.textContent = `${current + 1} / ${slides.length}`;
+  }
+
+  dots.forEach((dot,i)=>{
+   dot.classList.toggle('active',i===current);
+  });
+ }
+
+ track.addEventListener('touchstart',e=>{
+  startX = e.touches[0].clientX;
+ },{passive:true});
+
+ track.addEventListener('touchend',e=>{
+  const diff = e.changedTouches[0].clientX - startX;
+
+  if(Math.abs(diff) < 40) return;
+
+  if(diff < 0 && current < slides.length - 1){
+   current++;
+  }else if(diff > 0 && current > 0){
+   current--;
+  }
+
+  updateGallery();
+ },{passive:true});
+}
 
 
 function addSelectedProduct(){
