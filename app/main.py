@@ -92,6 +92,13 @@ async def lifespan(app: FastAPI):
                 )
             )
     
+        if "color_images" not in product_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE products ADD COLUMN color_images TEXT NOT NULL DEFAULT '{}'"
+                )
+            )
+    
     yield
 
 
