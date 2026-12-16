@@ -139,9 +139,12 @@ async function products(){
 
     const button = e.target.querySelector('button[type="submit"]');
     const status = $('#product_upload_status');
-    const file = $('#product_image').files[0];
+    const files = Array.from($('#product_image').files);
 
-    if(!file) return alert('Выберите фотографию товара');
+    if(!files.length){
+      alert('Выберите фотографии товара');
+      return;
+    }
 
     button.disabled = true;
 
