@@ -384,25 +384,32 @@ async function request(url,options={}){
 
 async function loadProducts(){
  const el = $('products');
- el.innerHTML = '<div class="empty">Загружаем товары...</div>';
+
+ el.innerHTML = '<div class="empty">Проверка соединения...</div>';
+
+ console.log('ШАГ 1: loadProducts запущена');
 
  try {
-  const data = await request('/api/products');
+  console.log('ШАГ 2: отправляем запрос');
 
-  console.log('API PRODUCTS:', data);
+  const data = await Promise.race([
+   request('/api/products'),
+   new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('Тайм-аут запроса: 10 секунд')), 10000)
+   )
+  ]);
 
-  if (!Array.isArray(data)) {
-   throw new Error('Сервер вернул данные не в формате массива');
-  }
+  console.log('ШАГ 3: ответ сервера', data);
 
   products = data;
   renderCategories();
   renderProducts();
 
  } catch(e) {
-  console.error('LOAD PRODUCTS ERROR:', e);
+  console.error('ОШИБКА:', e);
+
   el.innerHTML =
-   '<div class="empty">Ошибка загрузки: ' +
+   '<div class="empty">Ошибка: ' +
    escapeHTML(e.message) +
    '</div>';
  }
