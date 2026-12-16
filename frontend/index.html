@@ -383,12 +383,28 @@ async function request(url,options={}){
 }
 
 async function loadProducts(){
- try{
-  products=await request('/api/products');
+ const el = $('products');
+ el.innerHTML = '<div class="empty">Загружаем товары...</div>';
+
+ try {
+  const data = await request('/api/products');
+
+  console.log('API PRODUCTS:', data);
+
+  if (!Array.isArray(data)) {
+   throw new Error('Сервер вернул данные не в формате массива');
+  }
+
+  products = data;
   renderCategories();
   renderProducts();
- }catch(e){
-  $('products').innerHTML='<div class="empty">Не удалось загрузить каталог.<br>'+e.message+'</div>';
+
+ } catch(e) {
+  console.error('LOAD PRODUCTS ERROR:', e);
+  el.innerHTML =
+   '<div class="empty">Ошибка загрузки: ' +
+   escapeHTML(e.message) +
+   '</div>';
  }
 }
 
