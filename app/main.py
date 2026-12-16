@@ -113,6 +113,13 @@ def product_out(p):
     except (TypeError, ValueError):
         images = []
 
+    try:
+        color_images = json.loads(p.color_images or "{}")
+        if not isinstance(color_images, dict):
+            color_images = {}
+    except (TypeError, ValueError):
+        color_images = {}
+        
     # Совместимость со старыми товарами
     if not images and p.image_url:
         images = [p.image_url]
@@ -125,6 +132,7 @@ def product_out(p):
         "price": p.price,
         "image_url": p.image_url,
         "image_urls": images,
+        "color_images": color_images,
         "sizes": p.sizes,
         "colors": p.colors,
         "stock": p.stock
