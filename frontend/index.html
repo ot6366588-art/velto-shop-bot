@@ -360,6 +360,42 @@ let currentOrderId = null;
 const money=n=>Number(n||0).toLocaleString('ru-RU')+' сум';
 const $=id=>document.getElementById(id);
 
+function saveCart(){
+ localStorage.setItem('velto_cart', JSON.stringify(cart));
+
+ const count = cart.reduce((sum,item)=>sum + item.quantity,0);
+
+ if($('cartCount')){
+  $('cartCount').textContent = count;
+ }
+}
+
+function addCart(id,size,color,quantity){
+ const p = products.find(x=>x.id===id);
+ if(!p) return;
+
+ const existing = cart.find(x =>
+  x.product_id===id &&
+  (x.size||'')===size &&
+  (x.color||'')===color
+ );
+
+ if(existing){
+  existing.quantity += quantity;
+ }else{
+  cart.push({
+   product_id:p.id,
+   title:p.title,
+   price:Number(p.price),
+   image_url:p.image_url||'',
+   size,
+   color,
+   quantity
+  });
+ }
+
+ saveCart();
+}
 function headers(){
  const initData=tg?.initData||'';
  return {
